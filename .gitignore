@@ -1,0 +1,20 @@
+# Only reviewed source files are eligible for staging by default.
+# Add explicit entries for new files after review.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/README.txt
+!/RadialWheel.cs
+!/Build-Release.ps1
+!/Test-Release.ps1
+!/START-HERE.bat
+!/BurstTests.cs
+!/DiscoveryTests.cs
+!/IconTests.cs
+!/tools/
+!/tools/BatchProbe.cs
+!/tools/ExportIcon.cs
+!/tools/HotkeyChecks.cs
+!/tools/PortableChecks.cs
+!/tools/ProfileChecks.cs
