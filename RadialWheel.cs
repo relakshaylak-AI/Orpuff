@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Radial Wheel")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
 [assembly: System.Reflection.AssemblyCompany("Radial Wheel")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.4.0")]
 
 namespace RadialWheel
 {
@@ -983,6 +983,9 @@ namespace RadialWheel
                     taken.Contains(NormalizePath(path))) return;
                 string target = links.Target(path);
                 if (target.Length == 0 || taken.Contains(target)) return;
+                // Never add the launcher's own Start Menu entry to the wheel.
+                if (target.Equals(Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ||
+                    target.EndsWith(@"\radialwheel.exe", StringComparison.OrdinalIgnoreCase)) return;
                 string key = GamingKey(name, target);
                 if (key != null && taken.Contains(key)) return;
                 bool product = key != null && key.StartsWith("game:");
@@ -3876,9 +3879,10 @@ namespace RadialWheel
             try
             {
                 using (RegistryKey key = Registry.CurrentUser.OpenSubKey(
-                    @"Software\Microsoft\Windows\CurrentVersion\Run", false))
+                    StartupLink.Key, false))
                 {
-                    return key != null && key.GetValue("RadialWheel") != null;
+                    return key != null && StartupLink.IsOurs(key.GetValue(StartupLink.Name),
+                        Application.ExecutablePath);
                 }
             }
             catch
@@ -3891,16 +3895,21 @@ namespace RadialWheel
         {
             try
             {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(
-                    @"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                using (RegistryKey key = enabled ? Registry.CurrentUser.CreateSubKey(StartupLink.Key)
+                    : Registry.CurrentUser.OpenSubKey(StartupLink.Key, true))
                 {
-                    if (key == null)
-                        throw new InvalidOperationException("Startup key not found.");
+                    if (key == null) return;
+                    object current = key.GetValue(StartupLink.Name);
+                    if (current != null && !StartupLink.IsOurs(current, Application.ExecutablePath))
+                    {
+                        if (enabled) throw new InvalidOperationException(
+                            "Another copy owns this startup entry. Disable startup in that copy first.");
+                        return;
+                    }
                     if (enabled)
-                        key.SetValue("RadialWheel",
-                            "\"" + Application.ExecutablePath + "\"");
-                    else
-                        key.DeleteValue("RadialWheel", false);
+                        key.SetValue(StartupLink.Name, StartupLink.Command(Application.ExecutablePath));
+                    else if (current != null)
+                        key.DeleteValue(StartupLink.Name, false);
                 }
                 if (notify)
                 {

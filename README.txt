@@ -1,4 +1,4 @@
-RADIAL WHEEL 1.3.1
+RADIAL WHEEL 1.4.0
 Portable edition for Windows x64  |  Unsigned release candidate
 
 This is a local evaluation build. Independent clean-PC validation is pending.
@@ -128,6 +128,6 @@ For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
 Contact the person who provided this build through your existing channel.
-No public help desk is configured. Include version 1.3.1, Windows build,
+No public help desk is configured. Include version 1.4.0, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.

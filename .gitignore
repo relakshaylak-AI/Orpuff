@@ -18,3 +18,9 @@
 !/tools/HotkeyChecks.cs
 !/tools/PortableChecks.cs
 !/tools/ProfileChecks.cs
+!/StartupLink.cs
+!/installer/
+!/installer/Installation.cs
+!/installer/Setup.cs
+!/installer/LifecycleTests.cs
+!/installer/INSTALL.md

@@ -5,9 +5,9 @@ app groups, then select an app with the mouse or keyboard. Choose the
 full-screen Galaxy Burst layout or a compact radial menu. Animations are
 optional.
 
-**1.3.1 is an unsigned release candidate.** The local test suite uses
+**1.4.0 is an unsigned release candidate.** The local test suite uses
 simulated profiles. Independent clean-PC testing is still pending.
-This repository contains source and tests only.
+See [installation and removal](installer/INSTALL.md) for the per-user setup EXE.
 
 ## Build
 
@@ -21,12 +21,12 @@ to run reviewed local scripts.
 
 ```powershell
 .\Build-Release.ps1
-.\Test-Release.ps1 -Version 1.3.1
+.\Test-Release.ps1 -Version 1.4.0
 ```
 
 The first command generates the executable icon from the tray artwork,
-compiles the x64 Windows Forms application and writes a portable ZIP and
-SHA-256 sidecar to `dist/`. It refuses to overwrite an existing release.
+compiles the x64 Windows Forms application and writes a standalone installer, portable ZIP and
+SHA-256 sidecars to `dist/`. It refuses to overwrite an existing release.
 Keep previous artifacts elsewhere before rebuilding the same version.
 A rebuild can produce a different checksum. No external packages are fetched.
 
@@ -56,6 +56,8 @@ sign-in settings. The optional standalone icon-test switches can open
 Calculator or Character Map. The suite does not establish live hotkey
 availability, startup at sign-in, publisher trust or clean-PC compatibility.
 
+The installer checks use the compiled setup engine, a real shortcut in a private folder and simulated registration. Temporary QA directories are removed after the suite.
+
 ## Source map
 
 - `RadialWheel.cs` contains the launcher, settings, discovery and rendering.
@@ -71,3 +73,4 @@ application names, paths, arguments and keyboard preferences. Do not
 commit local builds, shortcuts, credentials, logs or personal screenshots.
 The ignore rules allow only reviewed paths. Update them deliberately when
 adding source files and inspect staged changes before committing.
+

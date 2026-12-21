@@ -1,0 +1,91 @@
+# Radial Wheel 1.4.0 for Windows
+
+This is an unsigned, per-user installer candidate. Target Windows 11 x64
+with .NET Framework 4.8.1, an interactive desktop, Windows Script Host
+COM (WScript.Shell), a writable user profile, Start Menu and HKCU.
+No runtime is bundled. No administrator account or compiler is needed to
+install. Managed systems, other Windows versions, alternate architectures
+and independent clean PCs have not been qualified.
+
+## Install
+
+1. Use a trusted local copy of RadialWheel-Setup-1.4.0-win-x64.exe.
+   Compare Get-FileHash output with the SHA-256 sidecar. A checksum
+   alone does not establish publisher identity. Respect Windows warnings
+   and local policy.
+2. If you already use the portable app, privately back up the entire
+   %APPDATA%\RadialWheel folder. If switching sign-in to the installed
+   app, disable startup in the portable app first. Exit from the tray.
+   Leave the portable EXE where it is. Setup never imports or deletes it.
+3. Run the setup EXE from outside its destination as the intended
+   Windows user. Confirm installation. Choose Yes on the separate sign-in
+   prompt only if wanted. No is the default. Setup retains an existing
+   matching entry and leaves another copy's entry alone.
+4. Open Radial Wheel from Start. Setup does not launch it. Opening the
+   app uses the same roaming profile as portable copies and may update
+   discovery data. Existing keyboard preferences are read from that
+   profile. On first use choose a free shortcut. Change startup later
+   from the tray or Settings.
+
+Setup places RadialWheel.exe and Setup.exe under
+%LOCALAPPDATA%\Programs\Radial Wheel. It adds Radial Wheel.lnk to the
+current user's Start Menu Programs folder and registers Installed apps
+under HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\RadialWheel.
+Opt-in uses the RadialWheel value of HKCU\Software\Microsoft\Windows\CurrentVersion\Run.
+Windows startup policy can still prevent sign-in launch.
+
+## Update and recovery
+
+Back up the profile, exit via the tray and run the newer setup. Only
+installations with the matching registration and destination are eligible
+for in-place replacement. A portable build is a separate installation.
+Setup checks existing executable hashes and shortcut target. It refuses
+downgrades, unexpected files in place of owned binaries, and active
+RadialWheel processes. Same-version setup can replace missing binaries
+and recreate a missing shortcut. Existing unrelated directories are
+not adopted. Move personal files to safety before resolving a conflict.
+
+Setup attempts rollback on ordinary write failures. It cannot guarantee
+recovery from power loss, rollback errors, concurrent edits or corruption.
+For manual rollback, uninstall, then use the retained earlier installer
+or portable copy. Restore a matching profile backup with all copies closed.
+Keep this installer for recovery. Running the original package with
+/uninstall also prompts for removal if installed Setup.exe is missing.
+
+## Uninstall
+
+Exit the tray app. In Settings > Apps > Installed apps select Radial Wheel
+and Uninstall, then confirm. This removes the registered files, shortcut,
+owned sign-in entry and registration. Unknown files and the shared profile
+remain. The installed uninstaller runs a temporary copy named
+RadialWheel-Remove-<GUID>.exe that may remain in %TEMP% after exit.
+A policy blocking execution from Temp may require the original setup
+package with /uninstall. If you want to erase the shared profile, first
+verify no portable copy needs it and back it up privately.
+
+## Scope and support
+
+The setup code performs local operations only. The profile can reveal app
+names, shortcuts, paths and arguments. See ../README.txt for controls,
+app discovery limits, privacy and troubleshooting. Use the steps above
+for installed copies. Report problems privately to the build provider
+with the version, Windows build, failed step and redacted error. No public
+support endpoint is configured.
+
+## Build and verification
+
+Follow ../README.md from the source root. Build-Release.ps1 creates the
+installer and portable package from the same executable. Keep the version
+in Setup.cs, RadialWheel.cs, README.txt and Test-Release.ps1 aligned.
+LifecycleTests.cs references the actual setup assembly and exercises its
+Installation class against private directories and an in-memory Registration.
+The prior version is simulated by changing the registration version.
+No setup entry point, live registry adapter, sign-in, Windows Settings
+removal worker, Start Menu launch or global shortcut is exercised.
+
+Before distribution, test a standard user on a clean Windows 11 x64 VM,
+install through both startup choices, inspect Installed apps, launch from
+Start, check discovery and hotkeys, sign out and back in, upgrade from a
+real earlier installed build, then remove via Settings. Verify cleanup
+and preserved user data. Validate publisher signing and policy behavior
+separately.

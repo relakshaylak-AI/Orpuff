@@ -51,6 +51,7 @@ class DiscoveryTests : WheelForm
         c.EnsureGroup("Game_Launchers");
         for (int i=0; i<8; i++) c.EnsureGroup("Chat").Apps.Add(new AppItem("Chat " + i, Exe("chat"+i)));
         Link(user,"Google Chrome",browser);
+        Link(user,"Radial Wheel",Exe("RadialWheel"));
         string obs = Exe("obsidian");
         Link(user,"Obsidian",obs);
         Link(common,"Other name",obs);

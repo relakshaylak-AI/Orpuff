@@ -1,6 +1,6 @@
 # Local checks only. Does not run the release entry point or launch any configured app.
 [CmdletBinding()]
-param([string]$Version = '1.3.1')
+param([string]$Version = '1.4.0')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
@@ -9,6 +9,7 @@ $zip = Join-Path $PSScriptRoot "dist\$name.zip"
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $source = Join-Path $PSScriptRoot 'RadialWheel.cs'
 $work = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot ('build\QA ' + [guid]::NewGuid().ToString('N')))).FullName
+try {
 $expected = (Get-Content -LiteralPath "$zip.sha256" -Raw).Trim()
 if ($expected -ne ((Get-FileHash -LiteralPath $zip).Hash + "  $name.zip")) { throw 'Checksum mismatch' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -61,10 +62,30 @@ try {
     } finally { [IO.File]::WriteAllText("$probe\probe.done","done") }
     foreach ($suite in @('ProfileChecks','DiscoveryTests','BurstTests','IconTests')) {
         $file = if ($suite -eq 'ProfileChecks') { "tools\$suite.cs" } else { "$suite.cs" }
-        & $compiler @flags /target:exe /define:DISCOVERY_TESTS "/main:$suite" "/out:$work\$suite.exe" $source (Join-Path $PSScriptRoot $file)
+        & $compiler @flags /target:exe /define:DISCOVERY_TESTS "/main:$suite" "/out:$work\$suite.exe" $source (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot $file)
         if ($LASTEXITCODE) { throw "Compile $suite" }
         & "$work\$suite.exe"
         if ($LASTEXITCODE) { throw "Failed $suite" }
     }
 } finally { Pop-Location }
-Write-Output "PASS local checks. Temporary build outputs are under $work"
+
+$setupName = "RadialWheel-Setup-$Version-win-x64.exe"
+$setup = Join-Path $PSScriptRoot "dist\$setupName"
+if ((Get-Content "$setup.sha256" -Raw).Trim() -ne ((Get-FileHash $setup).Hash + "  $setupName")) { throw 'Setup checksum mismatch' }
+Copy-Item -LiteralPath $setup -Destination $work
+Push-Location -LiteralPath $work
+try {
+    & $compiler @flags /target:exe "/reference:$work\$setupName" "/out:$work\LifecycleTests.exe" (Join-Path $PSScriptRoot 'installer\LifecycleTests.cs')
+    if ($LASTEXITCODE) { throw 'Compile lifecycle tests' }
+    & "$work\LifecycleTests.exe" $exe $Version
+    if ($LASTEXITCODE) { throw 'Lifecycle tests failed' }
+} finally { Pop-Location }
+Write-Output 'PASS local checks and installer checksum'
+} finally {
+    $resolved = (Resolve-Path -LiteralPath $work).Path
+    if ((Split-Path $resolved -Parent) -ne (Join-Path $PSScriptRoot 'build') -or
+        (Split-Path $resolved -Leaf) -notmatch '^QA [0-9a-f]{32}$' -or
+        ((Get-Item (Join-Path $PSScriptRoot 'build'),$resolved) | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) -or
+        (Get-ChildItem -LiteralPath $resolved -Force -Recurse -Attributes ReparsePoint)) { throw 'Unexpected QA path' }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+}
