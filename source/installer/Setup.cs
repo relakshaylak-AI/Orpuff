@@ -10,14 +10,14 @@ using System.Windows.Forms;
 [assembly:AssemblyTitle("Kiki Setup")]
 [assembly:AssemblyProduct("Kiki Setup")]
 [assembly:AssemblyCompany("Kiki")]
-[assembly:AssemblyVersion("1.5.0.0")]
-[assembly:AssemblyInformationalVersion("1.5.0")]
+[assembly:AssemblyVersion("1.6.2.0")]
+[assembly:AssemblyInformationalVersion("1.6.2")]
 
 namespace RadialWheel
 {
     internal static class Setup
     {
-        const string Caption = "Kiki Setup 1.5.0";
+        const string Caption = "Kiki Setup 1.6.2";
         static bool Running()
         {
             foreach (string name in new[]{"Kiki","RadialWheel"}) {
@@ -36,6 +36,10 @@ namespace RadialWheel
                 string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
                 if (local.Length == 0 || !Directory.Exists(programs)) throw new IOException("User profile is unavailable.");
                 string folder = Path.Combine(local,@"Programs\Kiki");
+                var reg = new WindowsRegistration();
+                var engine = new Installation(folder,programs,reg,Running,
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+                folder=engine.Folder;
                 string self = Application.ExecutablePath;
                 bool remove = args.Length == 1 && args[0] == "/uninstall";
                 if (args.Length != 0 && !remove) return 2;
@@ -49,8 +53,8 @@ namespace RadialWheel
                     }).Dispose();
                     return 0;
                 }
-                var reg = new WindowsRegistration();
-                var engine = new Installation(folder,programs,reg,Running);
+
+
                 using (var wizard = new Wizard(folder,remove,reg.Read()!=null,engine,delegate(bool? startup) {
                     bool created;
                     using (var guard = new Mutex(false,@"Local\RadialWheel.SingleInstance",out created)) {
@@ -69,15 +73,21 @@ namespace RadialWheel
     {
         readonly Button next = new Button(), back = new Button(), cancel = new Button();
         readonly Label title = new Label(), body = new Label(), note = new Label();
+        readonly TextBox destination=new TextBox { Name="Destination" };
+        readonly Button browse=new Button { Text="Browse...", Name="Browse" };
+        readonly Label capacity=new Label { Name="Capacity" };
+        readonly CheckBox shortcut=new CheckBox { Name="Desktop", Text="Create a desktop shortcut" };
+        readonly Installation install;
         readonly CheckBox startup = new CheckBox();
         readonly ProgressBar progress = new ProgressBar();
         readonly Action<bool?> apply;
         readonly string folder, verb;
         readonly bool remove, foreign, enabled;
         int page;
-        public Wizard(string path, bool uninstall, bool upgrade, Installation engine, Action<bool?> operation)
+        public Wizard(string path, bool uninstall, bool upgrade, Installation engine, Action<bool?> operation, Func<string> pickFolder=null)
         {
-            folder=path;
+            folder=engine.Folder;
+            install=engine;
             apply=operation;
             remove=uninstall;
             foreign=engine.Foreign;
@@ -93,37 +103,67 @@ namespace RadialWheel
             ForeColor=Color.FromArgb(27,31,55);
             AutoScaleMode=AutoScaleMode.Dpi;
             AutoScaleDimensions=new SizeF(96,96);
-            ClientSize=new Size(620,422);
-            var banner=new Panel { BackColor=Color.FromArgb(30,28,67),Height=86,Dock=DockStyle.Top };
-            banner.Controls.Add(new PictureBox { Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,
-                Bounds=new Rectangle(30,21,44,44) });
-            banner.Controls.Add(new Label {Text="Kiki",ForeColor=Color.White,Font=new Font("Segoe UI",21,FontStyle.Bold),
-                Bounds=new Rectangle(88,18,170,50)});
-            banner.Controls.Add(new Label {Text="WINDOWS    /    1.5.0",ForeColor=Color.Lavender,
+            ClientSize=new Size(620,502);
+            var banner=new Panel { BackColor=Color.FromArgb(244,242,255),Height=86,Dock=DockStyle.Top };
+            using(var stream=typeof(Wizard).Assembly.GetManifestResourceStream("Kiki.Header.png"))
+            using(var image=Image.FromStream(stream)) {
+                var logo=new PictureBox { Image=new Bitmap(image),SizeMode=PictureBoxSizeMode.Zoom,
+                    AccessibleName="Kiki",Bounds=new Rectangle(29,10,126,66) };
+                logo.Disposed+=delegate { logo.Image.Dispose(); };
+                banner.Controls.Add(logo);
+            }
+            banner.Controls.Add(new Label {Text="WINDOWS    /    1.6.2",ForeColor=Color.FromArgb(40,30,100),
                 TextAlign=ContentAlignment.MiddleRight,Bounds=new Rectangle(390,21,198,44)});
             Controls.Add(banner);
             title.Font=new Font("Segoe UI Semibold",17);
             title.SetBounds(28,106,566,46);
             body.SetBounds(31,162,555,80);
             body.AutoEllipsis=true;
-            startup.SetBounds(32,244,555,32);
+            destination.SetBounds(32,191,435,30);
+            destination.Text=folder;
+            destination.ReadOnly=remove;
+            browse.SetBounds(477,188,110,33);
+            browse.Enabled=!destination.ReadOnly;
+            browse.Click+=delegate {
+                using(var picker=new FolderBrowserDialog()) {
+                    picker.Description="Choose an empty Kiki folder or a parent folder. Setup adds Kiki under a non-empty folder.";
+                    if(Directory.Exists(destination.Text)) picker.SelectedPath=destination.Text;
+                    if(pickFolder==null && picker.ShowDialog(this)!=DialogResult.OK) return;
+                    try {
+                        string chosen=pickFolder==null ? picker.SelectedPath : pickFolder();
+                        if(String.IsNullOrEmpty(chosen)) return;
+                        if(String.Equals(chosen,folder,StringComparison.OrdinalIgnoreCase)) { destination.Text=folder; return; }
+                        if(chosen==Path.GetPathRoot(chosen) ||
+                            (!String.Equals(Path.GetFileName(chosen),"Kiki",StringComparison.OrdinalIgnoreCase) &&
+                            Directory.GetFileSystemEntries(chosen).Length>0)) chosen=Path.Combine(chosen,"Kiki");
+                        destination.Text=chosen;
+                    } catch(Exception error) { MessageBox.Show(this,error.Message,Text); }
+                }
+            };
+            capacity.SetBounds(32,230,555,48);
+            destination.TextChanged+=delegate { RefreshSpace(); };
+            shortcut.SetBounds(32,282,555,30);
+            shortcut.Enabled=engine.DesktopAvailable;
+            shortcut.Checked=engine.DesktopSelected;
+            if(!shortcut.Enabled) shortcut.Text+=" (unavailable or already exists)";
+            startup.SetBounds(32,314,555,32);
             startup.Text="Start Kiki when I sign in to Windows";
             startup.Checked=enabled;
             startup.Enabled=!foreign;
-            note.SetBounds(31,283,555,60);
+            note.SetBounds(31,357,555,60);
             note.ForeColor=Color.FromArgb(79,84,112);
             progress.SetBounds(32,249,550,7);
             progress.Style=ProgressBarStyle.Marquee;
-            next.SetBounds(432,357,156,39);
+            next.SetBounds(432,437,156,39);
             next.BackColor=Color.FromArgb(83,61,198);
             next.ForeColor=Color.White;
             next.FlatStyle=FlatStyle.Flat;
-            back.SetBounds(315,357,105,39);
+            back.SetBounds(315,437,105,39);
             back.Text="Back";
-            cancel.SetBounds(29,357,105,39);
+            cancel.SetBounds(29,437,105,39);
             cancel.Text="Cancel";
             cancel.DialogResult=DialogResult.Cancel;
-            Controls.AddRange(new Control[]{title,body,startup,note,progress,back,cancel,next});
+            Controls.AddRange(new Control[]{title,body,destination,browse,capacity,shortcut,startup,note,progress,back,cancel,next});
             AcceptButton=next;
             CancelButton=cancel;
             back.Click+=delegate { ShowPage(0); };
@@ -136,11 +176,33 @@ namespace RadialWheel
             ShowPage(0);
         }
 
+        void RefreshSpace()
+        {
+            if(page!=1 || remove) return;
+            try {
+                if(verb=="Update or repair") {
+                    next.Text=String.Equals(folder,destination.Text.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)
+                        ? verb : "Move and update";
+                }
+                long available=Installation.Available(destination.Text);
+                long required=Installation.Required;
+                next.Enabled=available>=required;
+                capacity.Text=String.Format("{0:N2} MB required including working space    /    {1:N2} GB available on {2}",
+                    required/1048576.0,available/1073741824.0,destination.Text.Substring(0,2));
+                if(!next.Enabled) capacity.Text+="\nNot enough space on this drive.";
+            } catch(Exception error) {
+                next.Enabled=false;
+                capacity.Text=error.Message;
+            }
+            capacity.ForeColor=next.Enabled ? Color.DarkSlateBlue : Color.Firebrick;
+        }
+
         void ShowPage(int step)
         {
             page=step;
             progress.Visible=step==2;
-            startup.Visible=step==1 && !remove;
+            destination.Visible=browse.Visible=capacity.Visible=shortcut.Visible=startup.Visible=step==1 && !remove;
+            body.Height=step==1 && !remove ? 27 : 80;
             back.Visible=step==1;
             cancel.Visible=step<2;
             next.Enabled=step!=2;
@@ -152,7 +214,9 @@ namespace RadialWheel
                 note.Text="Exit Kiki or Radial Wheel from the tray before continuing. Both versions share your groups, shortcuts and preferences.";
             } else if(step==1) {
                 title.Text=verb+" Kiki";
-                body.Text=(remove ? "Remove installed files from" : "Installation folder for your account") + Environment.NewLine + folder;
+                body.Text=remove ? "Remove installed files from" + Environment.NewLine + folder :
+                    verb=="Update or repair" ? "Keep this folder or browse to move Kiki" : "Choose a new or empty installation folder";
+                RefreshSpace();
                 note.Text=remove ? "Your groups, preferences and personal files will stay on this PC." :
                     foreign ? "Another copy manages sign-in. Its startup entry will stay unchanged." :
                     "You can change this option later in Kiki settings.";
@@ -171,6 +235,12 @@ namespace RadialWheel
 
         void RunOperation()
         {
+            try {
+                if(!remove) {
+                    install.SetFolder(destination.Text);
+                    install.DesktopSelected=shortcut.Checked;
+                }
+            } catch(Exception error) { MessageBox.Show(this,error.Message,Text); return; }
             bool? choice=remove || foreign || enabled==startup.Checked ? (bool?)null : startup.Checked;
             ShowPage(2);
             var worker=new BackgroundWorker();

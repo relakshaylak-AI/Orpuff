@@ -1,4 +1,4 @@
-# Kiki 1.5.0 for Windows
+# Kiki 1.6.2 for Windows
 
 This is an unsigned, per-user installer candidate. Target Windows 11 x64
 with .NET Framework 4.8.1, an interactive desktop, Windows Script Host
@@ -21,7 +21,9 @@ Both use the same profile. Exit the older launcher before opening Kiki.
    app, disable startup in the portable app first. Exit from the tray.
    Leave the portable EXE where it is. Setup never imports or deletes it.
 3. Run the setup EXE from outside its destination as the intended
-   Windows user. Select Next and review the destination. Check the startup
+   Windows user. Select Next. Type a new or empty local folder, or click
+   Browse. Review the final path, required space and available space.
+   Choose the optional desktop shortcut and check the startup
    box only if wanted. Select Install, then Finish. Setup preserves an existing
    matching entry and leaves another copy's entry alone.
 4. Open Kiki from Start. Setup does not launch it. Opening the
@@ -30,14 +32,27 @@ Both use the same profile. Exit the older launcher before opening Kiki.
    profile. On first use choose a free shortcut. Change startup later
    from the tray or Settings.
 
-Setup places Kiki.exe and Setup.exe under
+Setup places Kiki.exe and Setup.exe in your selected folder, by default
 %LOCALAPPDATA%\Programs\Kiki. It adds Kiki.lnk to the
 current user's Start Menu Programs folder and registers Installed apps
 under HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Kiki.
 Opt-in uses the RadialWheel value of HKCU\Software\Microsoft\Windows\CurrentVersion\Run.
 Windows startup policy can still prevent sign-in launch.
 
+Use a writable local folder such as D:\Kiki, up to 205 characters.
+Drive roots, network shares and junctions are excluded. Browsing to a
+drive root or a populated parent normally adds a Kiki subfolder.
+Space estimates include the two executables and 1 MiB of working space.
+Keep the selected drive connected when running, updating or removing Kiki.
+
 ## Update and recovery
+
+Updates and repairs start with the registered location. To move
+to a new or empty folder, exit Kiki, run the downloaded Setup.exe from
+outside the installed folder, select Next, browse or type the new path
+and select Move and update. Keep both drives connected. Setup updates
+owned shortcuts and sign-in registration. Your profile is retained.
+The desktop shortcut is optional. Setup leaves unrelated shortcuts alone.
 
 Back up the profile, exit via the tray and run the newer setup. Only
 installations with the matching registration and destination are eligible
@@ -92,4 +107,5 @@ Start, check discovery and hotkeys, sign out and back in, upgrade from a
 real earlier installed build, then remove via Settings. Verify cleanup
 and preserved user data. Validate publisher signing and policy behavior
 separately.
+
 

@@ -52,19 +52,70 @@ namespace RadialWheel
 
     public sealed class Installation
     {
-        readonly string folder, app, setup, link;
+        string folder, app, setup;
+        readonly string link, desktop;
+        string registered;
+        public string Folder { get { return folder; } }
+        public bool DesktopSelected { get; set; }
+        public bool DesktopAvailable { get { return desktop!=null && (DesktopOwned(reg.Read()) || !File.Exists(desktop)); } }
+        bool DesktopOwned(Dictionary<string,object> record)
+        {
+            return desktop!=null && record!=null && record.ContainsKey("DesktopHash") &&
+                File.Exists(desktop) && Hash(File.ReadAllBytes(desktop)).Equals(record["DesktopHash"]);
+        }
         readonly Registration reg;
         readonly Func<bool> busy;
         const string Owner = "Kiki.PerUser.v1";
-        public Installation(string directory, string programs, Registration registration, Func<bool> running)
+        public Installation(string directory, string programs, Registration registration, Func<bool> running, string desktopDirectory=null)
         {
-            folder = directory;
-            app = Path.Combine(folder,"Kiki.exe");
-            setup = Path.Combine(folder,"Setup.exe");
-            link = Path.Combine(programs,"Kiki.lnk");
-            reg = registration;
-            busy = running;
+            reg=registration;
+            busy=running;
+            link=Path.Combine(programs,"Kiki.lnk");
+            if (Directory.Exists(desktopDirectory)) desktop=Path.Combine(desktopDirectory,"Kiki.lnk");
+            var prior=reg.Read();
+            if (prior!=null) {
+                if (!prior.ContainsKey("Owner") || !Owner.Equals(prior["Owner"]) ||
+                    !prior.ContainsKey("InstallLocation")) throw new IOException("Unknown Kiki installation record.");
+                directory=(string)prior["InstallLocation"];
+            }
+            SetFolder(directory);
+            if(prior!=null) registered=folder;
+            DesktopSelected=DesktopOwned(prior);
         }
+
+        public static long Required {
+            get {
+                var assembly=typeof(Installation).Assembly;
+                using(var resource=assembly.GetManifestResourceStream("Kiki.exe"))
+                    return new FileInfo(assembly.Location).Length+resource.Length+1024*1024;
+            }
+        }
+
+        public static long Available(string path)
+        {
+            if (String.IsNullOrWhiteSpace(path) || path.Length>205 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(path,@"^[a-zA-Z]:\\") ||
+                path.IndexOf(':',2)>=0 || path.IndexOfAny(new[]{'*','?','/'})>=0)
+                throw new IOException(@"Enter a local folder such as D:\Kiki (up to 205 characters).");
+            string full=Path.GetFullPath(path).TrimEnd('\\');
+            if(full.Length<=3 || !full.Equals(path.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Choose a dedicated folder, not the drive root.");
+            var drive=new DriveInfo(full.Substring(0,3));
+            if(!drive.IsReady || (drive.DriveType!=DriveType.Fixed && drive.DriveType!=DriveType.Removable))
+                throw new IOException("Select an available local drive.");
+            return drive.AvailableFreeSpace;
+        }
+
+        public void SetFolder(string path)
+        {
+            Available(path);
+            string full=Path.GetFullPath(path).TrimEnd('\\');
+            if(String.Equals(full,registered,StringComparison.OrdinalIgnoreCase)) full=registered;
+            folder=full;
+            app=Path.Combine(folder,"Kiki.exe");
+            setup=Path.Combine(folder,"Setup.exe");
+        }
+
         public bool Enabled { get { return StartupLink.IsOurs(reg.Startup,app); } }
         public bool Foreign { get { return reg.Startup != null && !Enabled; } }
 
@@ -116,25 +167,47 @@ namespace RadialWheel
             if (busy()) throw new IOException("Exit Kiki from the tray before continuing.");
             var prior = reg.Read();
             object previous = reg.Startup;
-            bool ours = StartupLink.IsOurs(previous,app);
+            string oldFolder=prior==null ? null : (string)prior["InstallLocation"];
+            if(!String.Equals(registered,oldFolder,StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Installation changed. Reopen setup.");
+            bool moving=oldFolder!=null && oldFolder!=folder;
+            string oldApp=Path.Combine(oldFolder ?? folder,"Kiki.exe");
+            string oldSetup=Path.Combine(oldFolder ?? folder,"Setup.exe");
+            if(moving) {
+                if(remove) throw new IOException("Uninstall must use the registered location.");
+                Available(oldFolder);
+                for(string dir=oldFolder;dir!=null;dir=Path.GetDirectoryName(dir)) CheckPath(dir);
+                CheckPath(oldApp);
+                CheckPath(oldSetup);
+                if(Directory.Exists(folder) && Directory.GetFileSystemEntries(folder).Length!=0)
+                    throw new IOException("Choose a new or empty folder to move Kiki.");
+            }
+            bool ours = StartupLink.IsOurs(previous,oldApp);
             if (!remove && startup == true && previous != null && !ours)
                 throw new IOException("Another copy owns the sign-in entry.");
             string version = typeof(Installation).Assembly.GetName().Version.ToString(3);
-            CheckPath(folder);
+            for(string dir=folder;dir!=null;dir=Path.GetDirectoryName(dir)) CheckPath(dir);
+            if(!remove && Available(folder)<Required) throw new IOException("Insufficient free disk space.");
+            bool ownedDesktop=DesktopOwned(prior);
+            bool addDesktop=!remove && DesktopSelected;
+            if(addDesktop && (desktop==null || (!ownedDesktop && File.Exists(desktop))))
+                throw new IOException("Desktop shortcut unavailable or already in use.");
+            if(addDesktop || ownedDesktop) CheckPath(desktop);
+            if(File.Exists(folder)) throw new IOException("Choose a folder, not a file.");
             CheckPath(Path.GetDirectoryName(folder));
             foreach (string path in new[]{app,setup,link}) CheckPath(path);
             bool existed = Directory.Exists(folder);
             if (prior == null) {
-                if (remove || existed || File.Exists(link))
+                if (remove || (existed && Directory.GetFileSystemEntries(folder).Length!=0) || File.Exists(link))
                     throw new IOException("Missing installation record or conflicting folder or shortcut. No changes made.");
             } else {
                 if (!prior.ContainsKey("Owner") || !Owner.Equals(prior["Owner"]) ||
-                    !folder.Equals(prior["InstallLocation"]) ||
+                    !oldFolder.Equals(prior["InstallLocation"]) ||
                     new Version((string)prior["DisplayVersion"]) > new Version(version))
                     throw new IOException("Different or newer installation detected.");
-                if (File.Exists(link) && !app.Equals(Shortcut(link,false),StringComparison.OrdinalIgnoreCase))
+                if (File.Exists(link) && !oldApp.Equals(Shortcut(link,false),StringComparison.OrdinalIgnoreCase))
                     throw new IOException("The Start Menu shortcut belongs to another app.");
-                foreach (string path in new[]{app,setup})
+                foreach (string path in new[]{oldApp,oldSetup})
                     if (File.Exists(path) && !Hash(File.ReadAllBytes(path)).Equals(prior[Path.GetFileName(path)+"Hash"]))
                         throw new IOException("Changed file. Check before continuing: " + path);
             }
@@ -166,18 +239,26 @@ namespace RadialWheel
                     } finally { File.Delete(temp); }
                 }
                 Replace(link,shortcut,undo);
-                if (ours && (remove || startup == false) || !remove && startup == true && !ours) {
+                if(addDesktop || ownedDesktop) Replace(desktop,addDesktop ? shortcut : null,undo);
+                if (moving && ours || ours && (remove || startup == false) || !remove && startup == true && !ours) {
                     if (!Object.Equals(previous,reg.Startup)) throw new IOException("Startup setting changed. Retry.");
-                    reg.Startup = ours ? null : StartupLink.Command(app);
+                    reg.Startup = remove || startup == false ? null : StartupLink.Command(app);
                     undo.Push(delegate { reg.Startup = previous; });
                 }
                 undo.Push(delegate { reg.Write(prior); });
                 reg.Write(remove ? null : new Dictionary<string,object> {
+                    {"DesktopHash",addDesktop ? Hash(shortcut) : ""},
+                    {"KeepFolder",prior==null || moving ? (existed ? 1 : 0) : (prior.ContainsKey("KeepFolder") ? prior["KeepFolder"] : 0)},
                     {"Owner",Owner},{"DisplayName","Kiki"},{"Publisher","Kiki"},
                     {"DisplayVersion",version},{"DisplayIcon",StartupLink.Command(app)+",0"},
                     {"InstallLocation",folder},{"UninstallString",StartupLink.Command(setup)+" /uninstall"},
                     {"NoModify",1},{"NoRepair",1},{"Kiki.exeHash",Hash(binary)},{"Setup.exeHash",Hash(installer)}
                 });
+                if(moving) {
+                    if(File.Exists(oldApp)) Replace(oldApp,null,undo);
+                    if(File.Exists(oldSetup)) Replace(oldSetup,null,undo);
+                }
+                registered=remove ? null : folder;
             } catch (Exception error) {
                 var failures = new List<Exception>{error};
                 while (undo.Count > 0) {
@@ -186,7 +267,11 @@ namespace RadialWheel
                 if (failures.Count > 1) throw new AggregateException("Incomplete rollback. Check installed files.",failures);
                 throw;
             }
-            if (remove && Directory.GetFileSystemEntries(folder).Length == 0) Directory.Delete(folder,false);
+            if ((remove || moving) && (!prior.ContainsKey("KeepFolder") || !Equals(prior["KeepFolder"],1))) {
+                // Never remove a nonempty directory or undo a completed move over cleanup alone.
+                try { Directory.Delete(oldFolder,false); }
+                catch(IOException) {} catch(UnauthorizedAccessException) {}
+            }
         }
 
         static void Replace(string path, byte[] data, Stack<Action> undo)

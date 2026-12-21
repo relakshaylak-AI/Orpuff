@@ -114,6 +114,102 @@ sealed class LifecycleTests : Registration
                     remove ? "Kiki wizard uninstall and Finish" : "Kiki wizard Next, Install, Finish and startup off");
             }
         }
+        string desktop=Directory.CreateDirectory(Path.Combine(root,"Desktop")).FullName;
+        string icon=Path.Combine(desktop,"Kiki.lnk");
+        string custom=Path.Combine(root,"Custom Folder");
+        foreach(var drive in DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed && d.IsReady))
+            Check(Installation.Available(Path.Combine(drive.Name,"Kiki"))>0,"free space on "+drive.Name);
+        Reject(delegate { engine.SetFolder("relative"); },"local folder");
+        Reject(delegate { engine.SetFolder(Path.GetPathRoot(folder)); },"drive root");
+        Directory.CreateDirectory(custom);
+        var fresh=new Installation(folder,menu,db,()=>false,desktop);
+        using(var ui=new Wizard(folder,false,false,fresh,delegate(bool? start){fresh.Apply(false,start,package);}))
+        using(var timer=new Timer()) {
+            ui.Opacity=0;
+            ui.ShowInTaskbar=false;
+            int count=0;
+            timer.Interval=100;
+            timer.Tick+=delegate {
+                if(++count>150) throw new Exception("Custom wizard timeout");
+                var next=(Button)ui.AcceptButton;
+                if(next.Text=="Install" && next.Enabled) {
+                    ui.Controls["Destination"].Text="relative";
+                    Check(!next.Enabled,"invalid folder disables Install");
+                    ui.Controls["Destination"].Text=custom;
+                    Check(next.Enabled && ui.Controls["Browse"].Enabled &&
+                        ui.Controls["Capacity"].Text.Contains("GB available"),"folder picker, path edit and storage label");
+                    ((CheckBox)ui.Controls["Desktop"]).Checked=true;
+                }
+                if(next.Enabled) next.PerformClick();
+            };
+            timer.Start();
+            Check(ui.ShowDialog()==DialogResult.OK && File.Exists(icon) &&
+                (string)shell.CreateShortcut(icon).TargetPath==Path.Combine(custom,"Kiki.exe"),"custom wizard desktop shortcut target");
+        }
+        db.Record["DisplayVersion"]="1.5.0";
+        var update=new Installation(folder,menu,db,()=>false,desktop);
+        Check(update.Folder==custom && update.DesktopSelected,"rediscover custom folder and shortcut");
+        update.Apply(false,true,package);
+        update.SetFolder(root);
+        Reject(delegate {update.Apply(false,null,package);},"new or empty");
+        update.SetFolder(folder);
+        db.Fail=true;
+        Reject(delegate {update.Apply(false,null,package);},"Injected");
+        Check(!Directory.Exists(folder) && File.Exists(Path.Combine(custom,"Kiki.exe")) &&
+            (string)db.Record["InstallLocation"]==custom && (string)db.Startup=="\""+Path.Combine(custom,"Kiki.exe")+"\"",
+            "failed relocation restores original files, registration and startup");
+        update=new Installation(folder,menu,db,()=>false,desktop);
+        string chosen=Directory.CreateDirectory(Path.Combine(root,"Moved Kiki")).FullName;
+        bool picked=false;
+        using(var ui=new Wizard(custom,false,true,update,delegate(bool? start){update.Apply(false,start,package);},
+            delegate { picked=true; return chosen; }))
+        using(var timer=new Timer()) {
+            ui.Opacity=0;
+            ui.ShowInTaskbar=false;
+            int count=0;
+            timer.Interval=100;
+            timer.Tick+=delegate {
+                if(++count>150) throw new Exception("Move wizard timeout");
+                var next=(Button)ui.AcceptButton;
+                if(next.Text=="Update or repair" && next.Enabled) {
+                    var browse=(Button)ui.Controls["Browse"];
+                    Check(browse.Visible && browse.Enabled && !((TextBox)ui.Controls["Destination"]).ReadOnly,"upgrade allows Browse and typing");
+                    browse.PerformClick();
+                    Check(picked && ui.Controls["Destination"].Text==chosen && next.Text=="Move and update","Browse applies selected folder");
+                }
+                if(next.Enabled) next.PerformClick();
+            };
+            timer.Start();
+            Check(ui.ShowDialog()==DialogResult.OK && picked,"move wizard completes");
+        }
+        string moved=Path.Combine(chosen,"Kiki.exe");
+        Check(File.Exists(moved) && !Directory.GetFileSystemEntries(custom).Any() &&
+            (string)shell.CreateShortcut(icon).TargetPath==moved && (string)shell.CreateShortcut(link).TargetPath==moved &&
+            (string)db.Startup=="\""+moved+"\"" && (string)db.Record["InstallLocation"]==chosen,"move retargets both shortcuts and simulated startup");
+        custom=chosen;
+        update=new Installation(folder,menu,db,()=>false,desktop);
+        update.Apply(false,null,package);
+        Check((string)db.Record["UninstallString"]=="\""+Path.Combine(custom,"Setup.exe")+"\" /uninstall","custom removal command");
+        update.Apply(true,null,package);
+        Check(!File.Exists(icon) && Directory.Exists(custom) && !Directory.GetFileSystemEntries(custom).Any(),"clean uninstall preserves pre-existing empty folder");
+        File.WriteAllText(icon,"personal");
+        var other=new Installation(folder,menu,db,()=>false,desktop);
+        Check(!other.DesktopAvailable,"foreign desktop shortcut protected");
+        other.Apply(false,null,package);
+        other.Apply(true,null,package);
+        Check(File.ReadAllText(icon)=="personal","unrelated desktop file remains");
+        if(args.Length==3) {
+            string second=Path.Combine(args[2],"Kiki");
+            var external=new Installation(second,menu,db,()=>false,desktop);
+            external.Apply(false,true,package);
+            Check(File.Exists(Path.Combine(second,"Kiki.exe")) && (string)db.Startup=="\""+Path.Combine(second,"Kiki.exe")+"\"","second drive payload and simulated startup");
+            var reload=new Installation(folder,menu,db,()=>false,desktop);
+            reload.Apply(false,null,package);
+            reload.Apply(true,null,package);
+            Check(!Directory.Exists(second) && db.Startup==null,"second drive repair and removal");
+        }
     }
 }
+
+
 

@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Kiki")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
 [assembly: System.Reflection.AssemblyCompany("Kiki")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.5.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.6.2.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.6.2")]
 
 namespace RadialWheel
 {
@@ -3011,11 +3011,18 @@ namespace RadialWheel
             Font = new Font("Segoe UI", 10f);
             KeyPreview = true;
 
-            Label title = new Label();
-            title.Text = "Kiki";
-            title.Font = new Font("Segoe UI", 16f, FontStyle.Bold);
-            title.SetBounds(20, 12, 400, 32);
-            Controls.Add(title);
+            Icon = RadialContext.CreateTrayIcon();
+            using (var stream = typeof(SettingsForm).Assembly.GetManifestResourceStream("Kiki.Header.png"))
+            {
+                if (stream != null)
+                using (var image = Image.FromStream(stream))
+                {
+                    var logo = new PictureBox { Image = new Bitmap(image), SizeMode = PictureBoxSizeMode.Zoom,
+                        AccessibleName = "Kiki", Bounds = new Rectangle(20, 5, 78, 41) };
+                    logo.Disposed += delegate { logo.Image.Dispose(); };
+                    Controls.Add(logo);
+                }
+            }
 
             BuildHotkeySection();
             BuildGroupsSection();
@@ -3948,40 +3955,8 @@ namespace RadialWheel
 
         internal static Icon CreateTrayIcon()
         {
-            using (Bitmap bitmap = new Bitmap(32, 32))
-            {
-                using (Graphics g = Graphics.FromImage(bitmap))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.Clear(Color.Transparent);
-                    Color[] colors = new Color[]
-                    {
-                        Color.FromArgb(255, 122, 26),
-                        Color.FromArgb(155, 110, 255),
-                        Color.FromArgb(66, 133, 244),
-                        Color.FromArgb(30, 200, 100)
-                    };
-                    for (int i = 0; i < 4; i++)
-                    {
-                        using (SolidBrush brush = new SolidBrush(colors[i]))
-                            g.FillPie(brush, 2, 2, 28, 28, -90 + i * 90, 86);
-                    }
-                    using (SolidBrush center = new SolidBrush(Color.FromArgb(27, 30, 38)))
-                        g.FillEllipse(center, 11, 11, 10, 10);
-                }
-
-                IntPtr handle = bitmap.GetHicon();
-                using (Icon icon = Icon.FromHandle(handle))
-                {
-                    Icon clone = (Icon)icon.Clone();
-                    DestroyIcon(handle);
-                    return clone;
-                }
-            }
+            return Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         }
-
-        [DllImport("user32.dll")]
-        private static extern bool DestroyIcon(IntPtr handle);
     }
 
     internal static class Program
