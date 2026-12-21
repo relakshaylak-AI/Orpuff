@@ -1,6 +1,6 @@
 # Kiki
 
-Kiki (formerly Radial Wheel) is a Windows tray launcher. Open your apps with a keyboard shortcut, organize them into groups and choose between Galaxy Burst and a compact radial menu.
+Kiki is a Windows tray launcher. Open your apps with a keyboard shortcut, organize them into groups and choose between Galaxy Burst and a compact radial menu.
 
 ## Install Kiki 1.5.0
 
