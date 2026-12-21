@@ -1,4 +1,4 @@
-RADIAL WHEEL 1.4.0
+KIKI 1.5.0
 Portable edition for Windows x64  |  Unsigned release candidate
 
 This is a local evaluation build. Independent clean-PC validation is pending.
@@ -25,7 +25,7 @@ FIRST RUN
    but does not authenticate a publisher.
 2. Extract the whole ZIP to a new, stable per-user folder outside the ZIP.
    Keep it separate from older versions. Do not run from a temporary preview.
-3. Double-click RadialWheel.exe. START-HERE.bat is an optional shortcut.
+3. Double-click Kiki.exe. START-HERE.bat is an optional shortcut.
    It starts the adjacent executable and does not install or compile anything.
    If an older copy is running, use its tray menu to exit it first.
 4. With no saved profile the app scans locally and opens Settings to choose
@@ -60,7 +60,7 @@ about five seconds after Start Menu activity settles and every ten minutes
 while running. Scans may be deferred while Settings is open. Close Settings
 and choose Rescan for new apps in the tray for a manual check. To disable
 background scans, clear Automatically add newly installed apps and save.
-That setting does not download or update Radial Wheel.
+That setting does not download or update Kiki.
 
 Grouping uses names, known aliases, target paths and selected game launch
 arguments. It cannot identify every application or edition. Portable apps,
@@ -128,6 +128,6 @@ For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
 Contact the person who provided this build through your existing channel.
-No public help desk is configured. Include version 1.4.0, Windows build,
+No public help desk is configured. Include version 1.5.0, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.

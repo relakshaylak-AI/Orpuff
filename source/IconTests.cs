@@ -52,7 +52,7 @@ class IconTests : WheelForm
         Console.WriteLine("PASS distinct Tools icons: "+images.Count);
         SetAnimations(false);
         Call("SelectSegment",c.Groups.IndexOf(group));
-        foreach (string layout in new[]{"Galaxy Burst","Radial Wheel"})
+        foreach (string layout in new[]{"Galaxy Burst","Kiki"})
         {
             SetLayout(layout);
             Size = layout=="Galaxy Burst" ? new Size(1280,720) : new Size(520,520);

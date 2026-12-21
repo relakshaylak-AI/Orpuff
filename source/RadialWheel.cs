@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,13 +11,13 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("Radial Wheel")]
-[assembly: System.Reflection.AssemblyProduct("Radial Wheel")]
+[assembly: System.Reflection.AssemblyTitle("Kiki")]
+[assembly: System.Reflection.AssemblyProduct("Kiki")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
-[assembly: System.Reflection.AssemblyCompany("Radial Wheel")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.4.0")]
+[assembly: System.Reflection.AssemblyCompany("Kiki")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.5.0")]
 
 namespace RadialWheel
 {
@@ -253,7 +253,7 @@ namespace RadialWheel
         {
             Directory.CreateDirectory(ConfigDirectory);
             StringBuilder text = new StringBuilder();
-            text.AppendLine("# Radial Wheel settings");
+            text.AppendLine("# Kiki settings");
             text.AppendLine("# Easier: right-click the tray icon and choose Settings.");
             text.AppendLine("# Hotkey examples: Ctrl+Alt+Space, F8, Ctrl+Shift+Space");
             text.AppendLine("# Apps are grouped by type: App=Group|Name|C:\\Path\\To\\App.exe");
@@ -985,6 +985,7 @@ namespace RadialWheel
                 if (target.Length == 0 || taken.Contains(target)) return;
                 // Never add the launcher's own Start Menu entry to the wheel.
                 if (target.Equals(Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ||
+                    target.EndsWith(@"\kiki.exe", StringComparison.OrdinalIgnoreCase) ||
                     target.EndsWith(@"\radialwheel.exe", StringComparison.OrdinalIgnoreCase)) return;
                 string key = GamingKey(name, target);
                 if (key != null && taken.Contains(key)) return;
@@ -1557,7 +1558,7 @@ namespace RadialWheel
 
         public WheelForm()
         {
-            Text = "Radial Wheel";
+            Text = "Kiki";
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -1911,7 +1912,7 @@ namespace RadialWheel
             if (groups.Count == 0)
             {
                 MessageBox.Show("No app groups are configured yet. Right-click the tray icon and choose Settings.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -2168,7 +2169,7 @@ namespace RadialWheel
             {
                 MessageBox.Show("Could not open " + app.Name + ".\n\n" + ex.Message +
                     "\n\nRight-click the tray icon, choose Settings, and check its path.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -2802,7 +2803,7 @@ namespace RadialWheel
             }
             else if (currentGroup < 0)
             {
-                title = "Radial Wheel";
+                title = "Kiki";
                 subtitle = groups.Count > PageSize ? PageHint : hotkeyText;
             }
             else if (hovered >= 0)
@@ -2999,7 +3000,7 @@ namespace RadialWheel
             this.saveConfig = saveConfig;
             pendingHotkey = config.Hotkey;
 
-            Text = "Radial Wheel Settings";
+            Text = "Kiki Settings";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
@@ -3011,7 +3012,7 @@ namespace RadialWheel
             KeyPreview = true;
 
             Label title = new Label();
-            title.Text = "Radial Wheel";
+            title.Text = "Kiki";
             title.Font = new Font("Segoe UI", 16f, FontStyle.Bold);
             title.SetBounds(20, 12, 400, 32);
             Controls.Add(title);
@@ -3020,7 +3021,7 @@ namespace RadialWheel
             BuildGroupsSection();
 
             startupCheck = new CheckBox();
-            startupCheck.Text = "Start Radial Wheel with Windows";
+            startupCheck.Text = "Start Kiki with Windows";
             startupCheck.Checked = startupEnabled;
             startupCheck.SetBounds(20, 486, 320, 24);
             Controls.Add(startupCheck);
@@ -3363,7 +3364,7 @@ namespace RadialWheel
             if (config.FindGroup(name) != null)
             {
                 MessageBox.Show(this, "That group already exists.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             config.Groups.Add(new AppGroup(name));
@@ -3381,7 +3382,7 @@ namespace RadialWheel
             if (existing != null && existing != group)
             {
                 MessageBox.Show(this, "That group already exists.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             group.Name = name;
@@ -3397,7 +3398,7 @@ namespace RadialWheel
                 DialogResult answer = MessageBox.Show(this,
                     "Remove \"" + group.Name + "\" and its " + group.Apps.Count +
                     " app(s) from the wheel? The apps themselves are not deleted.",
-                    "Radial Wheel", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    "Kiki", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != DialogResult.Yes) return;
             }
             int index = groupList.SelectedIndex;
@@ -3411,13 +3412,13 @@ namespace RadialWheel
             if (group == null)
             {
                 MessageBox.Show(this, "Add or select a group first.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             if (group.Apps.Count >= 8)
             {
                 MessageBox.Show(this, "\"" + group.Name + "\" already has 8 apps.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -3483,7 +3484,7 @@ namespace RadialWheel
             if (config.TotalApps == 0)
             {
                 MessageBox.Show(this, "Add at least one app before saving.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshGroups(0);
                 return;
             }
@@ -3494,7 +3495,7 @@ namespace RadialWheel
                     "\"" + DisplayHotkey(pendingHotkey) + "\" on its own will open " +
                     "the wheel everywhere, so that key will stop working normally " +
                     "in other apps.\n\nUse it anyway?",
-                    "Radial Wheel", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (answer != DialogResult.Yes) return;
             }
 
@@ -3502,7 +3503,7 @@ namespace RadialWheel
             if (error != null)
             {
                 MessageBox.Show(this, error + "\n\nPick a different key and Save again.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 statusLabel.Text = "That key is taken. Choose another one.";
                 return;
             }
@@ -3522,7 +3523,7 @@ namespace RadialWheel
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Could not save settings.\n\n" + ex.Message,
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             Close();
@@ -3575,7 +3576,7 @@ namespace RadialWheel
 
             tray = new NotifyIcon();
             tray.Icon = CreateTrayIcon();
-            tray.Text = "Radial Wheel - " + config.Hotkey;
+            tray.Text = "Kiki - " + config.Hotkey;
             #if !DISCOVERY_TESTS
             tray.Visible = true;
 #endif
@@ -3602,7 +3603,7 @@ namespace RadialWheel
             if (!form.TryRegisterHotkey(config.Hotkey, out error))
             {
                 MessageBox.Show(error + "\n\nChoose a different opening key in Settings.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 form.BeginInvoke(new Action(delegate { OpenSettings(); }));
             }
             else if (!config.HotkeyChosen)
@@ -3611,14 +3612,14 @@ namespace RadialWheel
             }
             else if (addedOnStartup.Count > 0)
             {
-                tray.ShowBalloonTip(4000, "Radial Wheel updated",
+                tray.ShowBalloonTip(4000, "Kiki updated",
                     "Added " + DescribeAdded(addedOnStartup) +
                     ". Press " + config.Hotkey + " to open your wheel.",
                     ToolTipIcon.Info);
             }
             else
             {
-                tray.ShowBalloonTip(3500, "Radial Wheel is running",
+                tray.ShowBalloonTip(3500, "Kiki is running",
                     "Press " + config.Hotkey + " anywhere to open your app wheel.",
                     ToolTipIcon.Info);
             }
@@ -3628,7 +3629,7 @@ namespace RadialWheel
         private ContextMenuStrip BuildMenu()
         {
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add(new ToolStripMenuItem("Radial Wheel " + Application.ProductVersion)
+            menu.Items.Add(new ToolStripMenuItem("Kiki " + Application.ProductVersion)
                 { Enabled = false });
             menu.Items.Add(new ToolStripSeparator());
 
@@ -3700,10 +3701,10 @@ namespace RadialWheel
                     form.SetLayout(config.Layout);
                     form.SetAnimations(config.Animations);
                     form.SetGroups(config.Groups);
-                    tray.Text = "Radial Wheel - " + config.Hotkey;
+                    tray.Text = "Kiki - " + config.Hotkey;
                     SetStartupEnabled(startWithWindows, false);
                     SetupWatchers();
-                    tray.ShowBalloonTip(3000, "Radial Wheel saved",
+                    tray.ShowBalloonTip(3000, "Kiki saved",
                         "Press " + config.Hotkey + " to open your wheel.",
                         ToolTipIcon.Info);
                     if (config.AutoUpdate) pendingRescan = true;
@@ -3741,7 +3742,7 @@ namespace RadialWheel
                 pendingRescan = true;
                 if (manual)
                 {
-                    tray.ShowBalloonTip(2500, "Radial Wheel",
+                    tray.ShowBalloonTip(2500, "Kiki",
                         "Close Settings first, then rescan.",
                         ToolTipIcon.Info);
                 }
@@ -3759,14 +3760,14 @@ namespace RadialWheel
                     config = updated;
                     form.SetGroups(config.Groups);
                     #if !DISCOVERY_TESTS
-                    tray.ShowBalloonTip(4000, "Radial Wheel updated",
+                    tray.ShowBalloonTip(4000, "Kiki updated",
                         "Added " + DescribeAdded(added) + ".",
                         ToolTipIcon.Info);
 #endif
                 }
                 else if (manual)
                 {
-                    tray.ShowBalloonTip(2500, "Radial Wheel",
+                    tray.ShowBalloonTip(2500, "Kiki",
                         "No new apps found. Your wheel is up to date.",
                         ToolTipIcon.Info);
                 }
@@ -3776,7 +3777,7 @@ namespace RadialWheel
                 if (manual)
                 {
                     MessageBox.Show("Could not scan for new apps.\n\n" + ex.Message,
-                        "Radial Wheel", MessageBoxButtons.OK,
+                        "Kiki", MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
                 }
             }
@@ -3848,7 +3849,7 @@ namespace RadialWheel
             catch (Exception ex)
             {
                 MessageBox.Show("Could not open the config file.\n\n" + ex.Message,
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -3859,7 +3860,7 @@ namespace RadialWheel
             if (!form.TryRegisterHotkey(loaded.Hotkey, out error))
             {
                 MessageBox.Show(error + "\n\nKeeping the previous hotkey.",
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 loaded.Hotkey = config.Hotkey;
             }
             config = loaded;
@@ -3867,8 +3868,8 @@ namespace RadialWheel
             form.SetLayout(config.Layout);
             form.SetAnimations(config.Animations);
             form.SetGroups(config.Groups);
-            tray.Text = "Radial Wheel - " + config.Hotkey;
-            tray.ShowBalloonTip(2500, "Radial Wheel reloaded",
+            tray.Text = "Kiki - " + config.Hotkey;
+            tray.ShowBalloonTip(2500, "Kiki reloaded",
                 config.Groups.Count + " groups, " + config.TotalApps +
                 " apps. Press " + config.Hotkey + " to open.",
                 ToolTipIcon.Info);
@@ -3913,7 +3914,7 @@ namespace RadialWheel
                 }
                 if (notify)
                 {
-                    tray.ShowBalloonTip(2000, "Radial Wheel",
+                    tray.ShowBalloonTip(2000, "Kiki",
                         enabled
                             ? "It will now start with Windows."
                             : "It will no longer start with Windows.",
@@ -3923,7 +3924,7 @@ namespace RadialWheel
             catch (Exception ex)
             {
                 MessageBox.Show("Could not change the startup setting.\n\n" + ex.Message,
-                    "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -3995,7 +3996,8 @@ namespace RadialWheel
             {
                 int session = self.SessionId;
                 DateTime started = self.StartTime;
-                foreach (Process other in Process.GetProcessesByName("RadialWheel"))
+                foreach (string processName in new[]{"Kiki","RadialWheel"})
+                foreach (Process other in Process.GetProcessesByName(processName))
                 {
                     using (other)
                     {
@@ -4024,9 +4026,9 @@ namespace RadialWheel
             {
                 if (!createdNew || EarlierCopyRunning())
                 {
-                    MessageBox.Show("Another copy of Radial Wheel may already be running.\n\n" +
+                    MessageBox.Show("Another copy of Kiki may already be running.\n\n" +
                         "Use the tray icon to open the wheel, or choose Exit there before switching versions.",
-                        "Radial Wheel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 

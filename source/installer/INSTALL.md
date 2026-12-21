@@ -1,4 +1,4 @@
-# Radial Wheel 1.4.0 for Windows
+# Kiki 1.5.0 for Windows
 
 This is an unsigned, per-user installer candidate. Target Windows 11 x64
 with .NET Framework 4.8.1, an interactive desktop, Windows Script Host
@@ -7,9 +7,12 @@ No runtime is bundled. No administrator account or compiler is needed to
 install. Managed systems, other Windows versions, alternate architectures
 and independent clean PCs have not been qualified.
 
+Kiki is the new name for Radial Wheel. An older installation stays separate.
+Both use the same profile. Exit the older launcher before opening Kiki.
+
 ## Install
 
-1. Use a trusted local copy of RadialWheel-Setup-1.4.0-win-x64.exe.
+1. Use a trusted local copy of Setup.exe.
    Compare Get-FileHash output with the SHA-256 sidecar. A checksum
    alone does not establish publisher identity. Respect Windows warnings
    and local policy.
@@ -18,19 +21,19 @@ and independent clean PCs have not been qualified.
    app, disable startup in the portable app first. Exit from the tray.
    Leave the portable EXE where it is. Setup never imports or deletes it.
 3. Run the setup EXE from outside its destination as the intended
-   Windows user. Confirm installation. Choose Yes on the separate sign-in
-   prompt only if wanted. No is the default. Setup retains an existing
+   Windows user. Select Next and review the destination. Check the startup
+   box only if wanted. Select Install, then Finish. Setup preserves an existing
    matching entry and leaves another copy's entry alone.
-4. Open Radial Wheel from Start. Setup does not launch it. Opening the
+4. Open Kiki from Start. Setup does not launch it. Opening the
    app uses the same roaming profile as portable copies and may update
    discovery data. Existing keyboard preferences are read from that
    profile. On first use choose a free shortcut. Change startup later
    from the tray or Settings.
 
-Setup places RadialWheel.exe and Setup.exe under
-%LOCALAPPDATA%\Programs\Radial Wheel. It adds Radial Wheel.lnk to the
+Setup places Kiki.exe and Setup.exe under
+%LOCALAPPDATA%\Programs\Kiki. It adds Kiki.lnk to the
 current user's Start Menu Programs folder and registers Installed apps
-under HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\RadialWheel.
+under HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Kiki.
 Opt-in uses the RadialWheel value of HKCU\Software\Microsoft\Windows\CurrentVersion\Run.
 Windows startup policy can still prevent sign-in launch.
 
@@ -41,7 +44,7 @@ installations with the matching registration and destination are eligible
 for in-place replacement. A portable build is a separate installation.
 Setup checks existing executable hashes and shortcut target. It refuses
 downgrades, unexpected files in place of owned binaries, and active
-RadialWheel processes. Same-version setup can replace missing binaries
+Kiki and RadialWheel processes. Same-version setup can replace missing binaries
 and recreate a missing shortcut. Existing unrelated directories are
 not adopted. Move personal files to safety before resolving a conflict.
 
@@ -54,11 +57,11 @@ Keep this installer for recovery. Running the original package with
 
 ## Uninstall
 
-Exit the tray app. In Settings > Apps > Installed apps select Radial Wheel
+Exit the tray app. In Settings > Apps > Installed apps select Kiki
 and Uninstall, then confirm. This removes the registered files, shortcut,
 owned sign-in entry and registration. Unknown files and the shared profile
 remain. The installed uninstaller runs a temporary copy named
-RadialWheel-Remove-<GUID>.exe that may remain in %TEMP% after exit.
+Kiki-Remove-<GUID>.exe that may remain in %TEMP% after exit.
 A policy blocking execution from Temp may require the original setup
 package with /uninstall. If you want to erase the shared profile, first
 verify no portable copy needs it and back it up privately.
@@ -89,3 +92,4 @@ Start, check discovery and hotkeys, sign out and back in, upgrade from a
 real earlier installed build, then remove via Settings. Verify cleanup
 and preserved user data. Validate publisher signing and policy behavior
 separately.
+

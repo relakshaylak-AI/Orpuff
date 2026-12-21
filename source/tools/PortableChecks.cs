@@ -15,7 +15,7 @@ class PortableChecks
         try
         {
             var asm = Assembly.LoadFile(args[0]);
-            Require(asm.GetName().Name == "RadialWheel" && asm.GetName().Version.ToString() == args[1] + ".0",
+            Require(asm.GetName().Name == "Kiki" && asm.GetName().Version.ToString() == args[1] + ".0",
                 "Assembly name or version");
             Require(asm.GetName().ProcessorArchitecture == ProcessorArchitecture.Amd64,"Expected x64");
             Require(asm.GetType("RadialWheel.ConfigManager").GetProperty("TestDirectory",

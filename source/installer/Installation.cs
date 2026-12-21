@@ -16,7 +16,7 @@ namespace RadialWheel
 
     internal sealed class WindowsRegistration : Registration
     {
-        const string Path = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\RadialWheel";
+        const string Path = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Kiki";
         public Dictionary<string,object> Read()
         {
             using (RegistryKey key = Registry.CurrentUser.OpenSubKey(Path))
@@ -55,13 +55,13 @@ namespace RadialWheel
         readonly string folder, app, setup, link;
         readonly Registration reg;
         readonly Func<bool> busy;
-        const string Owner = "RadialWheel.PerUser.v1";
+        const string Owner = "Kiki.PerUser.v1";
         public Installation(string directory, string programs, Registration registration, Func<bool> running)
         {
             folder = directory;
-            app = Path.Combine(folder,"RadialWheel.exe");
+            app = Path.Combine(folder,"Kiki.exe");
             setup = Path.Combine(folder,"Setup.exe");
-            link = Path.Combine(programs,"Radial Wheel.lnk");
+            link = Path.Combine(programs,"Kiki.lnk");
             reg = registration;
             busy = running;
         }
@@ -91,7 +91,7 @@ namespace RadialWheel
                         item.TargetPath = app;
                         item.WorkingDirectory = folder;
                         item.IconLocation = app + ",0";
-                        item.Description = "Radial Wheel";
+                        item.Description = "Kiki";
                         item.Save();
                     }
                     if (!String.IsNullOrEmpty((string)item.Arguments)) return "";
@@ -113,7 +113,7 @@ namespace RadialWheel
 
         public void Apply(bool remove, bool? startup, string source)
         {
-            if (busy()) throw new IOException("Exit Radial Wheel from the tray before continuing.");
+            if (busy()) throw new IOException("Exit Kiki from the tray before continuing.");
             var prior = reg.Read();
             object previous = reg.Startup;
             bool ours = StartupLink.IsOurs(previous,app);
@@ -146,7 +146,7 @@ namespace RadialWheel
                 }
                 byte[] binary = null, installer = null;
                 if (!remove) {
-                    using (var input = typeof(Installation).Assembly.GetManifestResourceStream("RadialWheel.exe"))
+                    using (var input = typeof(Installation).Assembly.GetManifestResourceStream("Kiki.exe"))
                     using (var output = new MemoryStream()) {
                         input.CopyTo(output);
                         binary = output.ToArray();
@@ -173,10 +173,10 @@ namespace RadialWheel
                 }
                 undo.Push(delegate { reg.Write(prior); });
                 reg.Write(remove ? null : new Dictionary<string,object> {
-                    {"Owner",Owner},{"DisplayName","Radial Wheel"},{"Publisher","Radial Wheel"},
+                    {"Owner",Owner},{"DisplayName","Kiki"},{"Publisher","Kiki"},
                     {"DisplayVersion",version},{"DisplayIcon",StartupLink.Command(app)+",0"},
                     {"InstallLocation",folder},{"UninstallString",StartupLink.Command(setup)+" /uninstall"},
-                    {"NoModify",1},{"NoRepair",1},{"RadialWheel.exeHash",Hash(binary)},{"Setup.exeHash",Hash(installer)}
+                    {"NoModify",1},{"NoRepair",1},{"Kiki.exeHash",Hash(binary)},{"Setup.exeHash",Hash(installer)}
                 });
             } catch (Exception error) {
                 var failures = new List<Exception>{error};

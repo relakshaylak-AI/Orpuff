@@ -1,10 +1,10 @@
 # Local checks only. Does not run the release entry point or launch any configured app.
 [CmdletBinding()]
-param([string]$Version = '1.4.0')
+param([string]$Version = '1.5.0')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
-$name = "RadialWheel-$Version-win-x64"
+$name = "Kiki-$Version-win-x64"
 $zip = Join-Path $PSScriptRoot "dist\$name.zip"
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $source = Join-Path $PSScriptRoot 'RadialWheel.cs'
@@ -15,16 +15,16 @@ if ($expected -ne ((Get-FileHash -LiteralPath $zip).Hash + "  $name.zip")) { thr
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    $allowed = @("$name/RadialWheel.exe","$name/README.txt","$name/START-HERE.bat")
+    $allowed = @("$name/Kiki.exe","$name/README.txt","$name/START-HERE.bat")
     $found = @($archive.Entries | ForEach-Object { $_.FullName })
     if ($found.Count -ne 3 -or (Compare-Object $allowed $found -CaseSensitive)) { throw 'Unexpected archive contents' }
 } finally { $archive.Dispose() }
 [IO.Compression.ZipFile]::ExtractToDirectory($zip,$work)
 $package = Join-Path $work $name
-$exe = Join-Path $package 'RadialWheel.exe'
+$exe = Join-Path $package 'Kiki.exe'
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
 if ($info.FileVersion -ne "$Version.0" -or $info.ProductVersion -ne $Version -or
-    $info.CompanyName -ne 'Radial Wheel' -or $info.OriginalFilename -ne 'RadialWheel.exe') { throw 'Unexpected metadata' }
+    $info.CompanyName -ne 'Kiki' -or $info.OriginalFilename -ne 'Kiki.exe') { throw 'Unexpected metadata' }
 foreach ($item in Get-ChildItem -LiteralPath $package -File) {
     $bytes = [IO.File]::ReadAllBytes($item.FullName)
     $pattern = '([a-z]:\\Users\\|[a-z]:\\Documents and Settings\\|RadialWheel_[^\s]+_SingleInstance|config-before-|DISCOVERY_TESTS|taskkill|IconsBuild)'
@@ -48,7 +48,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $package 'START-HERE.bat') -Destination $bat
     & $bat
     if ($LASTEXITCODE -ne 1) { throw 'Expected clean failure for missing executable' }
-    & $compiler @flags /target:winexe "/out:$probe\RadialWheel.exe" (Join-Path $PSScriptRoot 'tools\BatchProbe.cs')
+    & $compiler @flags /target:winexe "/out:$probe\Kiki.exe" (Join-Path $PSScriptRoot 'tools\BatchProbe.cs')
     if ($LASTEXITCODE) { throw 'Build probe' }
     & $compiler @flags /target:exe "/out:$work\PortableChecks.exe" (Join-Path $PSScriptRoot 'tools\PortableChecks.cs')
     if ($LASTEXITCODE) { throw 'Build portable checks' }
@@ -69,7 +69,7 @@ try {
     }
 } finally { Pop-Location }
 
-$setupName = "RadialWheel-Setup-$Version-win-x64.exe"
+$setupName = "Setup.exe"
 $setup = Join-Path $PSScriptRoot "dist\$setupName"
 if ((Get-Content "$setup.sha256" -Raw).Trim() -ne ((Get-FileHash $setup).Hash + "  $setupName")) { throw 'Setup checksum mismatch' }
 Copy-Item -LiteralPath $setup -Destination $work

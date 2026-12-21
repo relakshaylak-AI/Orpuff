@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using RadialWheel;
+using System.Windows.Forms;
 
 sealed class LifecycleTests : Registration
 {
@@ -35,16 +36,16 @@ sealed class LifecycleTests : Registration
     {
         string root = Directory.CreateDirectory(Path.Combine(Environment.CurrentDirectory,Guid.NewGuid().ToString())).FullName;
         string menu = Directory.CreateDirectory(Path.Combine(root,"Start Menu")).FullName;
-        string folder = Path.Combine(root,"Radial Wheel");
-        string app = Path.Combine(folder,"RadialWheel.exe"), setup = Path.Combine(folder,"Setup.exe");
-        string link = Path.Combine(menu,"Radial Wheel.lnk");
+        string folder = Path.Combine(root,"Kiki");
+        string app = Path.Combine(folder,"Kiki.exe"), setup = Path.Combine(folder,"Setup.exe");
+        string link = Path.Combine(menu,"Kiki.lnk");
         string package = typeof(Installation).Assembly.Location;
         var db = new LifecycleTests();
         bool busy = true;
         var engine = new Installation(folder,menu,db,delegate { return busy; });
         Action install = delegate { engine.Apply(false,null,package); };
         Action uninstall = delegate { engine.Apply(true,null,package); };
-        Reject(install,"Exit Radial Wheel");
+        Reject(install,"Exit Kiki");
         busy = false;
         db.Fail = true;
         Reject(delegate { engine.Apply(false,true,package); },"Injected");
@@ -71,7 +72,7 @@ sealed class LifecycleTests : Registration
         Reject(install,"newer");
         db.Record["DisplayVersion"] = args[1];
         busy = true;
-        Reject(uninstall,"Exit Radial Wheel");
+        Reject(uninstall,"Exit Kiki");
         busy = false;
         var saved = File.ReadAllBytes(app);
         File.AppendAllText(app,"modified");
@@ -92,5 +93,27 @@ sealed class LifecycleTests : Registration
         install();
         uninstall();
         Check((string)db.Startup == "portable.exe" && !Directory.Exists(folder),"preserve foreign startup and remove empty folder");
+        db.Startup = null;
+        foreach(bool remove in new[]{false,true}) {
+            using(var ui = new Wizard(folder,remove,false,engine,delegate(bool? choice) {
+                if(choice!=null) throw new Exception("Unexpected startup");
+                engine.Apply(remove,choice,package);
+            }))
+            using(var timer = new Timer()) {
+                ui.ShowInTaskbar=false;
+                ui.Opacity=0;
+                int ticks=0;
+                timer.Interval=100;
+                timer.Tick+=delegate {
+                    if(++ticks>150) throw new Exception("Wizard timeout");
+                    var next=(Button)ui.AcceptButton;
+                    if(next.Enabled) next.PerformClick();
+                };
+                timer.Start();
+                Check(ui.ShowDialog()==DialogResult.OK && File.Exists(app)!=remove && db.Startup==null,
+                    remove ? "Kiki wizard uninstall and Finish" : "Kiki wizard Next, Install, Finish and startup off");
+            }
+        }
     }
 }
+

@@ -9,12 +9,12 @@ $source = Join-Path $PSScriptRoot 'RadialWheel.cs'
 $match = [regex]::Match([IO.File]::ReadAllText($source), 'AssemblyInformationalVersion\("(\d+\.\d+\.\d+)"\)')
 if (!$match.Success) { throw 'Missing release version' }
 $version = $match.Groups[1].Value
-$name = "RadialWheel-$version-win-x64"
+$name = "Kiki-$version-win-x64"
 $dist = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot 'dist')).FullName
 $work = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot ('build\' + [guid]::NewGuid().ToString('N')))).FullName
 $zip = Join-Path $dist "$name.zip"
 if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath "$zip.sha256")) { throw 'Keep existing releases intact. Archive the previous ZIP and checksum before rebuilding this version.' }
-$exe = Join-Path $work 'RadialWheel.exe'
+$exe = Join-Path $work 'Kiki.exe'
 $icon = Join-Path $work 'RadialWheel.ico'
 $tool = Join-Path $work 'ExportIcon.exe'
 $flags = @('/nologo','/platform:x64','/optimize+','/debug-','/warnaserror+')
@@ -26,9 +26,9 @@ if ($LASTEXITCODE) { throw 'Icon export failed' }
 if ($LASTEXITCODE) { throw 'Release build failed' }
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
 if ($info.ProductVersion -ne $version -or $info.FileVersion -ne "$version.0" -or
-    $info.OriginalFilename -ne 'RadialWheel.exe' -or $info.ProductName -ne 'Radial Wheel') { throw 'Incorrect PE version information' }
+    $info.OriginalFilename -ne 'Kiki.exe' -or $info.ProductName -ne 'Kiki') { throw 'Incorrect PE version information' }
 $readme = Join-Path $PSScriptRoot 'README.txt'
-if ((Get-Content -LiteralPath $readme -TotalCount 1) -ne "RADIAL WHEEL $version") { throw 'README version mismatch' }
+if ((Get-Content -LiteralPath $readme -TotalCount 1) -ne "KIKI $version") { throw 'README version mismatch' }
 $batch = Join-Path $PSScriptRoot 'START-HERE.bat'
 if ((Get-Content -Raw -LiteralPath $batch) -match 'taskkill|Stop-Process|csc\.exe') { throw 'Unexpected startup behavior' }
 
@@ -46,10 +46,10 @@ $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 [IO.File]::WriteAllText("$zip.sha256", "$hash  $name.zip" + [Environment]::NewLine,[Text.Encoding]::ASCII)
 Write-Output "Unsigned build $zip"
 Write-Output "SHA256 $hash"
-$setupName = "RadialWheel-Setup-$version-win-x64.exe"
+$setupName = "Setup.exe"
 $setup = Join-Path $dist $setupName
 if ((Test-Path -LiteralPath $setup) -or (Test-Path -LiteralPath "$setup.sha256")) { throw 'Installer already exists' }
-& $compiler @flags /target:winexe "/win32icon:$icon" "/resource:$exe,RadialWheel.exe" "/out:$work\$setupName" (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'installer\Installation.cs') (Join-Path $PSScriptRoot 'installer\Setup.cs')
+& $compiler @flags /target:winexe "/win32icon:$icon" "/resource:$exe,Kiki.exe" "/out:$work\$setupName" (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'installer\Installation.cs') (Join-Path $PSScriptRoot 'installer\Setup.cs')
 if ($LASTEXITCODE) { throw 'Installer compilation failed' }
 if ([Diagnostics.FileVersionInfo]::GetVersionInfo("$work\$setupName").ProductVersion -ne $version) { throw 'Setup version mismatch' }
 [IO.File]::Copy("$work\$setupName",$setup)
