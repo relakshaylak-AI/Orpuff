@@ -1,5 +1,7 @@
 <p align="center"><img src="source/Kiki.png" alt="Kiki" width="300"></p>
 
+<p align="center"><img src="assets/kiki-teaser.gif" alt="Kiki opening the Galaxy Burst launcher with a keyboard shortcut" width="800"></p>
+
 # Kiki for Windows
 
 Press a shortcut, pick a group, and launch an app. Kiki finds installed apps and organizes them in a customizable wheel.
