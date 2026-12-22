@@ -65,11 +65,11 @@ class DiscoveryTests : WheelForm
         string late = Path.Combine(root,"late.exe");
         Link(common,"Firefox",late);
         ConfigManager.TestPackages.Add(new AppItem("Obsidian",@"shell:AppsFolder\Test_abc!App"));
-        Scan(c,4);
+        Scan(c,3);
         Check(c.FindGroup("Office & Work").Apps[0].Name=="Obsidian" &&
-            c.FindGroup("My Apps").Apps[0].Name=="Password Manager" &&
+            c.FindGroup("Files & System").Apps[0].Name=="Password Manager" &&
             c.FindGroup("Game_Launchers").Apps[0].Name=="Steam" &&
-            c.FindGroup("Chat 2").Apps[0].Name=="Telegram","categories, overflow and custom launcher group");
+            c.FindGroup("Chat 2")==null && c.FindGroup("Chat").Apps.Count==8 && ConfigManager.Discover(c).Exists(a=>a.Name=="Telegram"),"categories, overflow and custom launcher group");
         Check(c.Groups[0].Apps[0].Name=="Personal" && c.Groups[0].Apps[0].Path==browser,
             "custom order, labels and paths");
         Scan(c,0);
@@ -80,6 +80,8 @@ class DiscoveryTests : WheelForm
         string valorant=Link(user,"VALORANT",riot,"--launch-product=valorant --launch-patchline=live");
         Link(common,"Play Valorant",riot,"--launch-patchline=live --launch-product=VALORANT");
         Link(common,"League of Legends",riot,"--launch-product=league_of_legends");
+        ConfigManager.TestSteam.Add("game:steam:400");
+        ConfigManager.TestSteam.Add("game:steam:500");
         Link(user,"Portal",Exe("steam"),"-applaunch 400");
         File.WriteAllText(Path.Combine(common,"Portal alias.url"),"[InternetShortcut]\r\nURL=steam://rungameid/400");
         File.WriteAllText(Path.Combine(common,"Second game.url"),"[InternetShortcut]\r\nURL=steam://run/500");
@@ -167,6 +169,98 @@ class DiscoveryTests : WheelForm
             typeof(RadialContext).GetMethod("ExitApp",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(context,null);
         }
     }
+    static void Crowded()
+    {
+        ConfigManager.TestPackages.Clear();
+        ConfigManager.TestDirectory=Directory.CreateDirectory(Path.Combine(root,"Many apps")).FullName;
+        string dir=ConfigManager.StartMenuRoots()[0];
+        int id=0;
+        foreach(string label in new[]{"Visual Studio Code","Visual Studio Community 2022","PyCharm Community Edition 2025.1",
+            "IntelliJ IDEA Ultimate","Android Studio","Cursor","Windsurf","GitHub Desktop","Docker Desktop",
+            "Postman","Windows Terminal","WebStorm","Notepad++","Sublime Text","RustRover","JetBrains Rider","GoLand"})
+            Link(dir,label,Exe("editor"+id++));
+        Link(dir,"Localized editor",Exe("Code"));
+        foreach(string label in new[]{"ChatGPT","Claude","Microsoft Copilot","Google Gemini","Perplexity AI","LM Studio",
+            "Codex","NotebookLM","DeepSeek","Ollama","Grok","ComfyUI"})
+            Link(dir,label,Exe("assistant"+id++));
+        ConfigManager.TestPackages.Add(new AppItem("OpenAI ChatGPT",@"shell:AppsFolder\OpenAI.ChatGPT_abc!App"));
+        ConfigManager.TestPackages.Add(new AppItem("AI chat localized",@"shell:AppsFolder\Anthropic.Claude_abc!App"));
+        ConfigManager.TestPackages.Add(new AppItem("Assistant localized",@"shell:AppsFolder\Microsoft.Copilot_abc!App"));
+        if(ConfigManager.Categorize("Codex")!="AI") throw new Exception("Codex grouping");
+        foreach(string label in new[]{"Visual Studio Installer","GitHub Desktop Updater","Copilot Extension","Epic Games Services",
+            "Code SDK","Visual Studio Developer Command Prompt","Driver Settings","Office Activation","ChatGPT Help",
+            "Desktop Runtime","Node.js command prompt","Steam Support","Game Services","Windows Tools","Microsoft Edge WebView2 Runtime",
+            "Unknown Game Manager","Office Tools","Console Host","Graphics Settings","Web Browser Maintenance"})
+            Link(Path.Combine(dir,"Development"),label,Exe("noise"+id++));
+        for(int n=0;n<200;n++)
+            ConfigManager.TestPackages.Add(new AppItem("Vendor Office Games Utility "+n,@"shell:AppsFolder\Vendor.Test_abc!Tool"+n));
+        bool created;
+        var c=ConfigManager.LoadOrCreate(out created);
+        foreach(var g in c.Groups) Console.WriteLine(g.Name+" ("+g.Apps.Count+"): "+string.Join(", ",g.Apps.ConvertAll(a=>a.Name)));
+        Check(created && c.CategoryGroup("Code").Apps.Count==8 && c.CategoryGroup("AI").Apps.Count==8 &&
+            c.CategoryGroup("Code").Apps.Exists(a=>a.Name=="Visual Studio Code" || a.Name=="VS Code") &&
+            c.CategoryGroup("AI").Apps.Exists(a=>a.Name=="Codex"),"crowded fresh profile: editors in Code, assistants in AI");
+        Check(c.Groups.Count==3 && c.TotalApps==17 && c.FindGroup("My Apps")==null,
+            "220 unsupported entries omitted, no numbered groups");
+        Scan(c,0);
+        Link(dir,"Google AI Studio",Exe("new-ai"));
+        Scan(c,0);
+        var overflow=ConfigManager.Discover(c);
+        Check(overflow.Exists(a=>a.Name=="Google AI Studio" && a.Group==c.CategoryGroup("AI").Name),"new AI app suggested when group full");
+        foreach(var app in overflow) if(app.Group==c.CategoryGroup("Code").Name) ConfigManager.Pin(c,app,app.Group);
+        Check(c.CategoryGroup("Code").Apps.Count==17,"explicit pins available beyond first page");
+        var legacy=new WheelConfig();
+        legacy.EnsureGroup("My Apps 2").Apps.Add(new AppItem("ChatGPT",Exe("ai-old")));
+        legacy.EnsureGroup("Office & Work").Apps.Add(new AppItem("Claude",Exe("claude-old")));
+        legacy.EnsureGroup("Code 2").Apps.Add(new AppItem("VS Code",Exe("editor-old")));
+        legacy.EnsureGroup("My Apps").Apps.Add(new AppItem("Printer SDK",Exe("noise-old")));
+        legacy.EnsureGroup("Favorites").Apps.Add(new AppItem("Codex",Exe("personal")));
+        legacy.EnsureGroup("Empty");
+        var suggestions=ConfigManager.Review(legacy);
+        Check(suggestions.Count==4 && legacy.TotalApps==5,"preview leaves existing configuration alone");
+        ConfigManager.ApplyReview(legacy,suggestions.FindAll(a=>a.Destination!=null));
+        Check(legacy.FindGroup("AI").Apps.Count==2 && legacy.FindGroup("Code").Apps.Count==1 &&
+            legacy.FindGroup("My Apps").Apps.Count==1 && legacy.FindGroup("Favorites").Apps.Count==1 &&
+            legacy.FindGroup("Empty")!=null && legacy.FindGroup("Code 2")==null,"only approved moves, custom groups preserved");
+        ConfigManager.ApplyReview(legacy,ConfigManager.Review(legacy));
+        Check(legacy.TotalApps==4 && legacy.FindGroup("My Apps")==null,"approved clutter hidden");
+        using(var test=new DiscoveryTests()) test.AppPages(c.CategoryGroup("Code"));
+    }
+    void AppPages(AppGroup group)
+    {
+        CaptureSelection=true;
+        SetAnimations(false);
+        foreach(string layout in new[]{"Galaxy Burst","Radial Wheel"}) {
+            SetGroups(new List<AppGroup>{group});
+            SetLayout(layout);
+            OnKeyDown(new KeyEventArgs(Keys.D1));
+            OnKeyDown(new KeyEventArgs(Keys.PageDown));
+            OnMouseWheel(new MouseEventArgs(MouseButtons.None,0,0,0,-120));
+            var hot=(System.Drawing.Rectangle)typeof(WheelForm).GetProperty("PageRail",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(this,null);
+            OnMouseMove(new MouseEventArgs(MouseButtons.None,0,hot.Left+1,hot.Top+8,0));
+            var active=typeof(WheelForm).GetField("overRail",BindingFlags.NonPublic|BindingFlags.Instance);
+            Check((bool)active.GetValue(this),layout+" rail reacts across full hit area");
+            OnMouseLeave(EventArgs.Empty);
+            Check(!(bool)active.GetValue(this),layout+" rail returns to quiet state");
+            using(var b=new System.Drawing.Bitmap(Width,Height))
+            using(var g=System.Drawing.Graphics.FromImage(b))
+                typeof(WheelForm).GetMethod("DrawWheel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(this,new object[]{g});
+            TestSelection=null;
+            OnKeyDown(new KeyEventArgs(Keys.D1));
+            Check(TestSelection==group.Apps[16],layout+" selects app 17 from page three without launching");
+            var rail=(System.Drawing.Rectangle)typeof(WheelForm).GetProperty("PageRail",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(this,null);
+            OnMouseClick(new MouseEventArgs(MouseButtons.Left,1,rail.X+8,rail.Top+4,0));
+            OnKeyDown(new KeyEventArgs(Keys.D1));
+            Check(TestSelection==group.Apps[0],layout+" right rail selects first page");
+            OnMouseClick(new MouseEventArgs(MouseButtons.Left,1,rail.X+8,rail.Bottom-4,0));
+            OnKeyDown(new KeyEventArgs(Keys.D1));
+            Check(TestSelection==group.Apps[16],layout+" right rail selects last page");
+            OnKeyDown(new KeyEventArgs(Keys.PageDown));
+            OnKeyDown(new KeyEventArgs(Keys.D1));
+            Check(TestSelection==group.Apps[0],layout+" wraps to first app");
+            OnKeyDown(new KeyEventArgs(Keys.Escape));
+        }
+    }
     void Pages(WheelConfig c)
     {
         while(c.Groups.Count<11)c.EnsureGroup("Example "+c.Groups.Count);
@@ -193,7 +287,7 @@ class DiscoveryTests : WheelForm
     [STAThread] static int Main()
     {
         root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"WheelTests-"+Guid.NewGuid())).FullName;
-        try { Test();return 0; }
+        try { Test();Crowded();return 0; }
         catch(Exception ex){Console.WriteLine(ex);return 1;}
         finally {Directory.Delete(root,true);}
     }

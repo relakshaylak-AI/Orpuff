@@ -131,6 +131,14 @@ sealed class LifecycleTests : Registration
             timer.Interval=100;
             timer.Tick+=delegate {
                 if(++count>150) throw new Exception("Custom wizard timeout");
+                if(count==1) {
+                    var toggle=(Button)ui.Controls.Find("Appearance",true)[0];
+                    Check(ui.BackColor.R<50,"installer defaults dark");
+                    toggle.PerformClick();
+                    Check(ui.BackColor.R>220,"installer light mode");
+                    toggle.PerformClick();
+                    Check(ui.BackColor.R<50,"installer dark mode restored");
+                }
                 var next=(Button)ui.AcceptButton;
                 if(next.Text=="Install" && next.Enabled) {
                     ui.Controls["Destination"].Text="relative";

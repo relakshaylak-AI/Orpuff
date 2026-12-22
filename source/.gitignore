@@ -25,3 +25,7 @@
 !/installer/LifecycleTests.cs
 !/installer/INSTALL.md
 !/Kiki.png
+!/QuickAccess.cs
+!/AppCatalog.tsv
+!/QuickAccessTests.cs
+!/Appearance.cs

@@ -36,6 +36,28 @@ class BurstTests : WheelForm
     void Run()
     {
         WheelConfig c = ConfigManager.Load();
+        using(var body=RadialWheel.Appearance.Type(10))
+        using(var heading=RadialWheel.Appearance.Type(15,FontStyle.Bold))
+        using(var medium=RadialWheel.Appearance.Type(10,FontStyle.Bold)) {
+            Check(body.Name.StartsWith("Segoe UI") && heading.Name.StartsWith("Segoe UI") &&
+                medium.Name.StartsWith("Segoe UI"),"Windows font family");
+            Console.WriteLine("PASS fonts "+body.Name+", "+heading.Name+", "+medium.Name);
+        }
+        var draft=c.Clone();
+        string theme=draft.Theme;
+        using(var settings=new SettingsForm(draft,false,null,null)) {
+            settings.Opacity=0;
+            settings.ShowInTaskbar=false;
+            settings.Show();
+            Check(settings.BackColor.R<50,"dark settings default");
+            ((Button)settings.Controls["Appearance"]).PerformClick();
+            Check(draft.LightSettings && settings.BackColor.R>220 && draft.Theme==theme,"independent light settings");
+            settings.Close();
+        }
+        ConfigManager.Save(draft);
+        Check(ConfigManager.Load().LightSettings,"saved light mode");
+        ConfigManager.Save(c);
+        Console.WriteLine("PASS settings colors, persistence and unchanged launcher theme");
         SetGroups(c.Groups);
         SetLayout("Galaxy Burst");
         SetAnimations(true);
@@ -44,16 +66,56 @@ class BurstTests : WheelForm
         {
             Size = new Size(width,width*9/16);
             Call("StartGalaxyAnimation",true);
+            double blink=(double)Field("nextBlink").GetValue(this);
+            Check((double)Call("Blink",blink-0.1)==0 && (double)Call("Blink",blink+0.09)>0.99 &&
+                (double)Call("Blink",blink+0.21)==0 && (double)Field("nextBlink").GetValue(this)>blink+3,
+                "blink closes, reopens and schedules a pause");
+            Console.WriteLine("PASS timed cloud blink and pause");
             PointF first=Sample(0,count,false);
             PointF mid=Sample(0.12,count,width==1280);
             Sample(0.24,count,width==1280);
             Sample(0.539,count,false);
             PointF end=Sample(0.54,count,width==1280);
+            Check((int)Call("IndexAt",new Point(Width/2,Height/2-10))==-2,"center hit area");
+            Field("hovered").SetValue(this,0);
+            Field("cloudPointer").SetValue(this,new Point(Width-1,0));
+            using(var bmp=new Bitmap(160,160))
+            using(var gfx=Graphics.FromImage(bmp)) {
+                Call("DrawCloud",gfx,80f,80f,1f,255,1.0);
+                Check((float)Field("gazeX").GetValue(this)>0 && (float)Field("gazeY").GetValue(this)<0,"cloud looks up right");
+                Color firstTint=(Color)Field("cloudTint").GetValue(this);
+                Field("hovered").SetValue(this,1);
+                Field("cloudPointer").SetValue(this,new Point(0,Height));
+                Call("DrawCloud",gfx,80f,80f,1f,255,2.0);
+                Check((float)Field("gazeX").GetValue(this)<0 && (float)Field("gazeY").GetValue(this)>0,"cloud looks down left");
+                Check(firstTint.ToArgb()!=((Color)Field("cloudTint").GetValue(this)).ToArgb(),"group tint changes");
+                Field("hovered").SetValue(this,0);
+                Field("cloudPointer").SetValue(this,new Point(Width/2,0));
+                Call("DrawCloud",gfx,Width/2f,Height/2f,1f,255,3.0);
+            }
+            Sample(0.8,count,width==1280);
+            Field("hovered").SetValue(this,-1);
             Check(first.Y>mid.Y && mid.Y>end.Y && first.Y>Height*0.43,"burst expansion");
             Check(end!=Sample(1.4,count,false),"floating");
             Console.WriteLine("PASS "+Size+" expansion, hit tests and floating");
         }
         SetAnimations(false);
+        Check((double)Call("Blink",(double)Field("nextBlink").GetValue(this)+0.09)==0,"no blink with motion off");
+        using(var sky=new Bitmap(Width,Height))
+        using(var g=Graphics.FromImage(sky)) {
+            Call("DrawCloud",g,80f,80f,1f,255,4.0);
+            Check((float)Field("gazeX").GetValue(this)==0 && (float)Field("gazeY").GetValue(this)==0 &&
+                ((Color)Field("cloudTint").GetValue(this)).ToArgb()==Color.White.ToArgb(),"static cloud and neutral reset");
+            Console.WriteLine("PASS pointer gaze, group tint and static cloud");
+            g.Clear(Color.Transparent);
+            Call("DrawDrift",g,Width/2f,Height/2f,2.0);
+            Check(!HasDust(sky),"disabled sky");
+            SetAnimations(true);
+            Call("DrawDrift",g,Width/2f,Height/2f,2.0);
+            Check(HasDust(sky),"animated sky");
+            SetAnimations(false);
+            Console.WriteLine("PASS atmospheric drift respects animation switch");
+        }
         Call("StartGalaxyAnimation",true);
         Check(Sample(0.3,count,false)==Sample(1.4,count,false),"disabled motion");
         Check(!((Timer)Field("galaxyTimer").GetValue(this)).Enabled,"disabled timer");
@@ -63,6 +125,13 @@ class BurstTests : WheelForm
         Check(Sample(0,count,false).Y<Height*0.32,"normal navigation transition");
         Check(!(bool)Field("hotkeyRegistered").GetValue(this),"hotkey");
         Console.WriteLine("PASS disabled animation, navigation and no hotkey");
+    }
+    static bool HasDust(Bitmap sky)
+    {
+        for(int y=0;y<sky.Height;y+=4)
+            for(int x=0;x<sky.Width;x+=4)
+                if(sky.GetPixel(x,y).A>0) return true;
+        return false;
     }
     [STAThread] static int Main()
     {

@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Kiki")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
 [assembly: System.Reflection.AssemblyCompany("Kiki")]
-[assembly: System.Reflection.AssemblyVersion("1.6.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.6.3.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.6.3")]
+[assembly: System.Reflection.AssemblyVersion("2.0.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.6.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.6")]
 
 namespace RadialWheel
 {
@@ -25,6 +25,7 @@ namespace RadialWheel
     {
         public string Name;
         public string Path;
+        public string Category="";
 
         public AppItem(string name, string path)
         {
@@ -35,6 +36,7 @@ namespace RadialWheel
 
     internal class AppGroup
     {
+        public string AutoCategory;
         public string Name;
         public List<AppItem> Apps = new List<AppItem>();
 
@@ -46,9 +48,17 @@ namespace RadialWheel
 
     internal class WheelConfig
     {
+        public bool AdaptiveNames;
+        public bool LightSettings;
+        public AppGroup CategoryGroup(string category)
+        {
+            return Groups.Find(g=>g.AutoCategory==category) ?? FindGroup(category);
+        }
         public string Hotkey = "Ctrl+Alt+Space";
         public bool HotkeyChosen;
         public bool AutoUpdate = true;
+        public HashSet<string> Excluded=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> Pinned=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public string Theme = "Orbital Glass";
         public string Layout = "Galaxy Burst";
         public bool Animations = true;
@@ -86,15 +96,20 @@ namespace RadialWheel
         public WheelConfig Clone()
         {
             WheelConfig copy = new WheelConfig();
+            copy.AdaptiveNames=AdaptiveNames;
+            copy.LightSettings=LightSettings;
             copy.Hotkey = Hotkey;
             copy.HotkeyChosen = HotkeyChosen;
             copy.AutoUpdate = AutoUpdate;
+            copy.Excluded.UnionWith(Excluded);
+            copy.Pinned.UnionWith(Pinned);
             copy.Theme = Theme;
             copy.Layout = Layout;
             copy.Animations = Animations;
             foreach (AppGroup group in Groups)
             {
                 AppGroup groupCopy = new AppGroup(group.Name);
+                groupCopy.AutoCategory=group.AutoCategory;
                 foreach (AppItem app in group.Apps)
                     groupCopy.Apps.Add(new AppItem(app.Name, app.Path));
                 copy.Groups.Add(groupCopy);
@@ -103,7 +118,7 @@ namespace RadialWheel
         }
     }
 
-    internal static class ConfigManager
+    internal static partial class ConfigManager
     {
         public static readonly string[] GroupOrder = new string[]
         {
@@ -111,6 +126,7 @@ namespace RadialWheel
             "Video & Photo",
             "Web",
             "Code",
+            "AI",
             "Music & Media",
             "Chat",
             "Games",
@@ -150,8 +166,13 @@ namespace RadialWheel
             created = false;
             if (!File.Exists(ConfigPath))
             {
-                WheelConfig fresh = new WheelConfig();
-                fresh.Groups = DetectGroups();
+                WheelConfig fresh = new WheelConfig { AdaptiveNames=true };
+                #if !DISCOVERY_TESTS
+                QuickDialogs.Choose(fresh,true);
+                #endif
+                List<string> first;
+                if(fresh.AutoUpdate) Rescan(fresh,out first,false);
+                SortGroups(fresh.Groups);
                 Save(fresh);
                 created = true;
                 return fresh;
@@ -175,7 +196,16 @@ namespace RadialWheel
                 string line = raw.Trim();
                 if (line.Length == 0 || line.StartsWith("#")) continue;
 
-                if (line.StartsWith("Hotkey=", StringComparison.OrdinalIgnoreCase))
+                if(line=="LightSettings=1") config.LightSettings=true;
+                else if(line=="AdaptiveNames=1") config.AdaptiveNames=true;
+                else if(line.StartsWith("AutoCategory=")) {
+                    string[] pair=line.Substring(13).Split('|');
+                    if(pair.Length==2 && config.FindGroup(pair[0])!=null && Array.IndexOf(Interests,pair[1])>=0)
+                        config.FindGroup(pair[0]).AutoCategory=pair[1];
+                }
+                else if (line.StartsWith("Exclude=")) config.Excluded.Add(line.Substring(8));
+                else if (line.StartsWith("Pinned=")) config.Pinned.Add(line.Substring(7));
+                else if (line.StartsWith("Hotkey=", StringComparison.OrdinalIgnoreCase))
                 {
                     string value = line.Substring(7).Trim();
                     if (value.Length > 0) config.Hotkey = value;
@@ -245,7 +275,7 @@ namespace RadialWheel
             }
 
             if (migratedFlatApps) SortGroups(config.Groups);
-            if (config.Groups.Count == 0) config.Groups = DetectGroups();
+            // An intentionally empty wheel stays empty until discovery or manual additions.
             return config;
         }
 
@@ -254,10 +284,14 @@ namespace RadialWheel
             Directory.CreateDirectory(ConfigDirectory);
             StringBuilder text = new StringBuilder();
             text.AppendLine("# Kiki settings");
+            if(config.AdaptiveNames) text.AppendLine("AdaptiveNames=1");
+            if(config.LightSettings) text.AppendLine("LightSettings=1");
             text.AppendLine("# Easier: right-click the tray icon and choose Settings.");
             text.AppendLine("# Hotkey examples: Ctrl+Alt+Space, F8, Ctrl+Shift+Space");
             text.AppendLine("# Apps are grouped by type: App=Group|Name|C:\\Path\\To\\App.exe");
             text.AppendLine();
+            foreach(string item in config.Excluded) text.AppendLine("Exclude="+item);
+            foreach(string item in config.Pinned) text.AppendLine("Pinned="+item);
             text.AppendLine("Hotkey=" + config.Hotkey);
             text.AppendLine("HotkeyChosen=" + (config.HotkeyChosen ? "1" : "0"));
             text.AppendLine("AutoUpdate=" + (config.AutoUpdate ? "1" : "0"));
@@ -268,6 +302,7 @@ namespace RadialWheel
             {
                 text.AppendLine();
                 text.AppendLine("Group=" + group.Name);
+                if(group.AutoCategory!=null) text.AppendLine("AutoCategory="+group.Name+"|"+group.AutoCategory);
                 foreach (AppItem app in group.Apps)
                     text.AppendLine("App=" + group.Name + "|" + app.Name + "|" + app.Path);
             }
@@ -336,60 +371,18 @@ namespace RadialWheel
             return null;
         }
 
+        // Match complete product names. A word like "office" in a utility name
+        // or the name of its parent folder is not reliable evidence.
         public static string Categorize(string appName)
         {
-            string name = appName.ToLowerInvariant();
-            if (LauncherId(name) != null) return "Game_Launchers";
-            if (ContainsAny(name, "game bar", "xbox accessories")) return "Windows Tools";
-            if (ContainsAny(name, "notepad++", "powershell", "command prompt", "git bash",
-                "sublime text", "webstorm", "android studio", "docker", "postman",
-                "rustrover", "rider", "eclipse", "vim", "dev home", "codex", "node.js")) return "Code";
-            if (ContainsAny(name, "clipchamp", "gimp", "krita", "affinity", "inkscape",
-                "canva", "shotcut", "filmora", "paint.net", "obs64")) return "Video & Photo";
-            if (ContainsAny(name, "vivaldi", "waterfox", "tor browser", "librewolf",
-                "chromium", "msedge")) return "Web";
-            if (ContainsAny(name, "audacity", "foobar2000", "winamp", "apple music", "plex",
-                "ableton", "fl studio", "potplayer")) return "Music & Media";
-            if (ContainsAny(name, "signal", "messenger", "wechat", "viber", "phone link")) return "Chat";
-            if (ContainsAny(name, "valorant", "league of legends", "minecraft", "fortnite",
-                "roblox", "solitaire", "games", "counter-strike", "dota 2", "overwatch",
-                "grand theft auto", "apex legends", "rocket league")) return "Games";
-            if (ContainsAny(name, "chatgpt", "copilot", "sticky notes", "to do", "acrobat",
-                "power automate", "wps office", "evernote", "thunderbird", "todoist", "office")) return "Office & Work";
-            if (ContainsAny(name, "7-zip", "winrar", "peazip", "everything", "teracopy",
-                "nvidia", "armoury crate", "windows backup", "windows security")) return "Files & System";
-            if (ContainsAny(name, "quick assist", "camera", "livecaptions", "voiceaccess",
-                "magnify", "administrative tools", "task scheduler", "resource monitor")) return "Windows Tools";
-            if (ContainsAny(name, "blender", "maya", "cinema 4d", "houdini", "zbrush",
-                "unreal", "unity", "3ds max", "substance"))
-                return "3D & Animation";
-            if (ContainsAny(name, "after effects", "premiere", "photoshop", "illustrator",
-                "davinci", "capcut", "obs", "lightroom", "figma"))
-                return "Video & Photo";
-            if (ContainsAny(name, "chrome", "edge", "firefox", "brave", "opera", "browser"))
-                return "Web";
-            if (ContainsAny(name, "vs code", "visual studio", "cursor", "terminal",
-                "github", "pycharm", "intellij"))
-                return "Code";
-            if (ContainsAny(name, "spotify", "vlc", "music", "itunes", "media player"))
-                return "Music & Media";
-            if (ContainsAny(name, "discord", "whatsapp", "telegram", "slack", "teams",
-                "zoom", "skype"))
-                return "Chat";
-            if (ContainsAny(name, "snipping", "snip", "paint", "photos", "clock",
-                "weather", "microsoft store", "media player", "sound recorder",
-                "voice recorder", "disk cleanup", "event viewer", "registry editor",
-                "character map", "remote desktop", "magnifier", "narrator",
-                "on-screen keyboard", "steps recorder", "windows tools",
-                "computer management", "defragment", "system information"))
-                return "Windows Tools";
-            if (ContainsAny(name, "word", "excel", "powerpoint", "outlook",
-                "onenote", "notion", "obsidian", "trello", "libreoffice",
-                "google docs", "google drive", "onedrive", "dropbox"))
-                return "Office & Work";
-            if (ContainsAny(name, "explorer", "settings", "notepad", "task manager",
-                "calculator", "control panel", "files"))
-                return "Files & System";
+            if(Products==null) RefreshCatalog();
+            string name=NameKey(appName);
+            if(LauncherId(name)!=null) return "Game_Launchers";
+            string group;
+            if(Products.TryGetValue(name,out group)) return group;
+            name=Regex.Replace(name,@"^(?:adobe|microsoft|autodesk|jetbrains|mozilla|wondershare)\s+","");
+            name=Regex.Replace(name,@"(?:\s+(?:community(?: edition)?|professional(?: edition)?|ultimate|enterprise|edition|cc|v?\d+(?:\.\d+)*|lts|x64|x86|64-bit|32-bit|\(user\)|\(system\)|- insiders))+$","");
+            if(Products.TryGetValue(name,out group)) return group;
             return "My Apps";
         }
 
@@ -529,10 +522,18 @@ namespace RadialWheel
                 new string[] { "Brave" }));
 
             // Code
+            candidates.Add(C("AI","LM Studio",new string[] {
+                @"%LocalAppData%\Programs\LM Studio\LM Studio.exe" },new string[]{"LM Studio"}));
+            candidates.Add(C("AI","ChatGPT",new string[0],new string[]{"Chat GPT","OpenAI ChatGPT","ChatGPT Desktop"}));
+            candidates.Add(C("AI","Claude",new string[0],new string[]{"Anthropic Claude","Claude Desktop"}));
+            candidates.Add(C("AI","Codex",new string[0],new string[]{"OpenAI Codex"}));
+            candidates.Add(C("AI","Gemini",new string[0],new string[]{"Google Gemini"}));
+            candidates.Add(C("AI","Copilot",new string[0],new string[]{"Microsoft Copilot"}));
+            candidates.Add(C("AI","Perplexity",new string[0],new string[]{"Perplexity AI"}));
             candidates.Add(C("Code", "VS Code",
                 new string[] { @"%LocalAppData%\Programs\Microsoft VS Code\Code.exe",
                                @"%ProgramFiles%\Microsoft VS Code\Code.exe" },
-                new string[] { "Visual Studio Code" }));
+                new string[] { "Visual Studio Code","VSCode","Visual Studio Code (User)" }));
             candidates.Add(C("Code", "Cursor",
                 new string[] { @"%LocalAppData%\Programs\cursor\Cursor.exe" },
                 new string[] { "Cursor" }));
@@ -795,7 +796,10 @@ namespace RadialWheel
                     var shortcuts = new List<string>(Directory.GetFiles(dir, "*.lnk"));
                     shortcuts.AddRange(Directory.GetFiles(dir, "*.url"));
                     files = shortcuts.ToArray();
-                    foreach (string child in Directory.GetDirectories(dir))
+                    string[] children=Directory.GetDirectories(dir);
+                    Array.Sort(children,StringComparer.OrdinalIgnoreCase);
+                    Array.Reverse(children);
+                    foreach (string child in children)
                     {
                         try
                         {
@@ -842,7 +846,14 @@ namespace RadialWheel
                             id.EndsWith("!Skydive", StringComparison.OrdinalIgnoreCase))
                             name = "Codex";
                         if (!string.IsNullOrEmpty(id) && Regex.IsMatch(id, @"^[\w.-]+_[\w]+![\w.-]+$"))
-                            result.Add(new AppItem(name, @"shell:AppsFolder\" + id));
+                        {
+                            var app=new AppItem(name,@"shell:AppsFolder\"+id);
+                            try {
+                                object category=item.ExtendedProperty("System.Category");
+                                app.Category=category is string[] ? string.Join(" ",(string[])category) : Convert.ToString(category);
+                            } catch(Exception) {}
+                            result.Add(app);
+                        }
                     }
                     catch (COMException) { }
                     finally { Release((object)item); }
@@ -855,6 +866,7 @@ namespace RadialWheel
 
         private sealed class Links : IDisposable
         {
+            internal readonly HashSet<string> Missing=new HashSet<string>();
             private dynamic shell;
             private Dictionary<string, string> cache = new Dictionary<string, string>();
             public Links()
@@ -867,6 +879,7 @@ namespace RadialWheel
             public string Target(string path)
             {
                 string key = NormalizePath(path);
+                if((key.EndsWith(".lnk") || key.EndsWith(".url") || key.EndsWith(".exe")) && !LocalPath(key)) return "";
                 if (key.EndsWith(".url"))
                 {
                     // Only accept local Steam game references, never general web links.
@@ -894,8 +907,10 @@ namespace RadialWheel
                     link = shell.CreateShortcut(key);
                     string file = link.TargetPath;
                     string args = link.Arguments;
+                    if(LocalPath(file) && file.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) && !File.Exists(file))
+                        Missing.Add(key);
                     if (!string.IsNullOrEmpty(file) && !file.StartsWith(@"\\") &&
-                        File.Exists(file) && file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                        LocalPath(file) && File.Exists(file) && file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
                         (!IsJunk(Path.GetFileNameWithoutExtension(file)) ||
                          (Path.GetFileName(file).Equals("Update.exe", StringComparison.OrdinalIgnoreCase) &&
                           !string.IsNullOrEmpty(args) && args.IndexOf("--processStart", StringComparison.OrdinalIgnoreCase) >= 0)))
@@ -954,7 +969,7 @@ namespace RadialWheel
             return changed;
         }
 
-        private sealed class Discovery
+        private sealed partial class Discovery
         {
             private readonly WheelConfig config;
             private readonly Links links;
@@ -968,11 +983,66 @@ namespace RadialWheel
                 return aliases.TryGetValue(NameKey(name), out known) ? NameKey(known.Name) : NameKey(name);
             }
 
+            private static string ProductAlias(string target)
+            {
+                if(target.StartsWith(@"shell:appsfolder\")) {
+                    string id=target.Substring(@"shell:appsfolder\".Length).Split('_')[0];
+                    switch(id) {
+                        case "openai.chatgpt":return "ChatGPT";
+                        case "openai.codex":return "Codex";
+                        case "anthropic.claude":return "Claude";
+                        case "microsoft.copilot":return "Copilot";
+                        case "perplexityai.perplexity":return "Perplexity";
+                        case "microsoft.visualstudiocode":return "VS Code";
+                    }
+                }
+                if(target.EndsWith(@"\code.exe")) return "VS Code";
+                if(target.EndsWith(@"\claude.exe")) return "Claude";
+                if(target.EndsWith(@"\chatgpt.exe")) return "ChatGPT";
+                return null;
+            }
+
+            public string Suggest(string name, string target, string category)
+            {
+                if(MaintenanceTool(name,target) || IsJunk(name) || ContainsAny(name,"sdk","runtime","updater","sample","samples","tutorial","debugger",
+                    "developer command prompt","developer powershell","redistributable","driver","drivers","extension",
+                    "extensions","agent","service","services","installer","configuration","toolchain","reporter",
+                    "release notes","readme","safe mode","profiler","command line","benchmarks","documentation",
+                    "troubleshooter","uninstall","console host","crash handler","about","plugin","plug-in")) return null;
+                string key=GamingKey(name,target);
+                if(key!=null) return key.StartsWith("game:") ? "Games" :
+                    key=="tool:gamebar" ? "Windows Tools" : "Game_Launchers";
+                Candidate known;
+                if(aliases.TryGetValue(NameKey(name),out known)) return known.Group;
+                if(category!=null) return category;
+                string file=target.Split('|')[0];
+                string identity=ProductAlias(target);
+                if(identity!=null) return Categorize(identity);
+                string result=Categorize(name);
+                if(result!="My Apps") return result;
+                if(!file.EndsWith(".exe")) return null;
+                string exe=Path.GetFileNameWithoutExtension(file);
+                if(exe=="msedge" || exe=="chrome" || exe=="firefox" || exe=="brave")
+                    return target.Contains("|--profile-directory") || target.Contains("|--app=") ? "Web" : null;
+                if(target.Contains("|")) return null;
+                switch(exe) {
+                    case "code": case "code - insiders": case "devenv": case "idea64":
+                    case "pycharm64": case "webstorm64": case "studio64": case "rider64":
+                    case "clion64": case "goland64": case "sublime_text": return "Code";
+                    case "chatgpt": case "claude": case "codex": case "lm studio":
+                    case "perplexity": case "ollama app": case "copilot": return "AI";
+                    case "obs64": return "Video & Photo";
+                }
+                return null;
+            }
+
             private void Remember(string name, string path)
             {
                 taken.Add(NormalizePath(path));
                 string target = links.Target(path);
                 if (target.Length > 0) taken.Add(LaunchKey(target));
+                string identity=ProductAlias(target);
+                if(identity!=null) taken.Add("name:"+Alias(identity));
                 string key = GamingKey(name, target);
                 if (key != null) taken.Add(key);
                 // A product shortcut may itself be named after the host client.
@@ -1018,77 +1088,78 @@ namespace RadialWheel
                 }
             }
 
-            public void Offer(string name, string path, string category)
-            {
-                if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(new char[] {'|','\r','\n'}) >= 0 ||
-                    IsJunk(name) ||
-                    taken.Contains(NormalizePath(path))) return;
-                string target = links.Target(path);
-                if (target.Length == 0 || taken.Contains(LaunchKey(target))) return;
-                // Never add the launcher's own Start Menu entry to the wheel.
-                if (target.Equals(Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ||
-                    target.EndsWith(@"\kiki.exe", StringComparison.OrdinalIgnoreCase) ||
-                    target.EndsWith(@"\radialwheel.exe", StringComparison.OrdinalIgnoreCase)) return;
-                string key = GamingKey(name, target);
-                if (key != null && taken.Contains(key)) return;
-                bool product = key != null && key.StartsWith("game:");
-                if (!product && taken.Contains("name:" + Alias(name))) return;
+        }
 
-                Candidate known;
-                if (product) category = "Games";
-                else if (key == "tool:gamebar") category = "Windows Tools";
-                else if (key != null) category = "Game_Launchers";
-                else if (aliases.TryGetValue(NameKey(name), out known)) category = known.Group;
-                if (category == null) category = Categorize(name);
-                if (category == "My Apps" && path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
-                {
-                    string folder = Path.GetFileName(Path.GetDirectoryName(path));
-                    if (ContainsAny(folder, "steam", "riot games", "epic games", "games")) category = "Games";
-                    else if (ContainsAny(folder, "microsoft office", "libreoffice")) category = "Office & Work";
-                    else if (ContainsAny(folder, "jetbrains", "development")) category = "Code";
-                }
-                if (category == "My Apps" && target.Contains(@"\"))
-                {
-                    string exe = Path.GetFileNameWithoutExtension(target.Split('|')[0]);
-                    if (!ContainsAny(exe, "explorer", "cmd", "powershell", "rundll32", "msedge", "chrome"))
-                        category = Categorize(exe);
-                }
-                if (category == "Game_Launchers")
-                {
-                    foreach (AppGroup existing in config.Groups)
-                        if (Regex.IsMatch(existing.Name, @"^games?[\s_-]*launchers?$", RegexOptions.IgnoreCase))
-                        { category = existing.Name; break; }
-                }
-                AppGroup group = config.EnsureGroup(category);
-                for (int page = 2; group.Apps.Count >= 8; page++)
-                    group = config.EnsureGroup(category + " " + page);
-                group.Apps.Add(new AppItem(name, path));
-                Remember(name, path);
-                Added.Add(name + " to " + group.Name);
+        internal sealed class Suggestion
+        {
+            internal AppGroup Source;
+            internal AppItem Item;
+            internal string Destination;
+            public override string ToString()
+            {
+                return Item.Name+"    ·    "+Source.Name+"   →   "+(Destination ?? "Hide from wheel");
             }
+        }
+
+        internal static List<Suggestion> Review(WheelConfig config)
+        {
+            var changes=new List<Suggestion>();
+            using(var links=new Links()) {
+                var scan=new Discovery(config,links,GetCandidates(),new HashSet<string>());
+                foreach(var group in config.Groups) {
+                    string category=group.AutoCategory ?? BaseCategory(group.Name);
+                    if(GroupRank(category)==GroupOrder.Length) continue;
+                    foreach(var item in group.Apps) {
+                        if(config.Pinned.Contains(NormalizePath(item.Path))) continue;
+                        string target=links.Target(item.Path);
+                        string suggested=scan.Suggest(item.Name,target,null);
+                        if(suggested!=null && config.CategoryGroup(suggested)!=null)
+                            suggested=config.CategoryGroup(suggested).Name;
+                        if(String.Equals(group.Name,suggested,StringComparison.OrdinalIgnoreCase)) continue;
+                        changes.Add(new Suggestion {Source=group,Item=item,Destination=suggested});
+                    }
+                }
+            }
+            return changes;
+        }
+
+        internal static void ApplyReview(WheelConfig config,IEnumerable<Suggestion> selected)
+        {
+            var touched=new HashSet<AppGroup>();
+            foreach(var change in selected) {
+                if(!change.Source.Apps.Remove(change.Item)) continue;
+                touched.Add(change.Source);
+                if(change.Destination!=null)
+                {
+                    config.EnsureGroup(change.Destination).Apps.Add(change.Item);
+                    config.Pinned.Add(NormalizePath(change.Item.Path));
+                }
+            }
+            config.Groups.RemoveAll(g=>touched.Contains(g) && g.Apps.Count==0);
+
         }
 
         public static bool Rescan(WheelConfig config, out List<string> added, bool forceExistingScan)
         {
-            // Reconcile with the actual wheel every time. A previously seen link
-            // can be replaced, finish installing or acquire a different target.
-            #if DISCOVERY_TESTS
-            List<Candidate> catalog = GetCandidates();
-            foreach (Candidate candidate in catalog) candidate.Paths = new string[0];
-            return Scan(config, StartMenuRoots(), TestPackages, catalog,
-#else
-            return Scan(config, StartMenuRoots(), Packages(), GetCandidates(),
-#endif
-                LoadPathSet(RemovedAppsPath), out added);
+            return Gather(config,out added,null,forceExistingScan);
         }
 
-        private static bool Scan(WheelConfig config, string[] roots, List<AppItem> packages,
-            List<Candidate> catalog, HashSet<string> removed, out List<string> added)
+        private static bool Gather(WheelConfig config,out List<string> added,List<Option> results,bool repair)
         {
-            using (Links links = new Links())
-            {
-                bool repaired = RepairDuplicates(config,links);
-                Discovery scan = new Discovery(config, links, catalog, removed);
+            RefreshCatalog();
+            List<Candidate> catalog=GetCandidates();
+            string[] roots=StartMenuRoots();
+#if DISCOVERY_TESTS
+            foreach(Candidate candidate in catalog) candidate.Paths=new string[0];
+            var packages=new List<AppItem>(TestPackages);
+#else
+            var packages=Packages();
+#endif
+            // Discover can explicitly restore hidden items. Ordinary scans respect removals.
+            var removed=results==null ? LoadPathSet(RemovedAppsPath) : new HashSet<string>();
+            using(Links links=new Links()) {
+                bool repaired=repair && RepairDuplicates(config,links);
+                Discovery scan=new Discovery(config,links,catalog,removed);
                 if (config.Groups.Count == 0) scan.Offer("Settings", "ms-settings:", "Files & System");
                 foreach (Candidate candidate in catalog)
                     foreach (string pattern in candidate.Paths)
@@ -1099,6 +1170,7 @@ namespace RadialWheel
                         break;
                     }
                 foreach (string root in roots)
+                    if(LocalPath(root))
                     foreach (string path in Shortcuts(root))
                     {
                         string name = Path.GetFileNameWithoutExtension(path);
@@ -1112,7 +1184,11 @@ namespace RadialWheel
                     return StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name);
                 });
                 foreach (AppItem package in packages)
-                    scan.Offer(package.Name, package.Path, null);
+                    scan.Offer(package.Name, package.Path, null,package.Category);
+                if(results!=null)
+                    foreach(var entry in RegisteredPrograms()) scan.Offer(entry.Name,entry.Path,null,"",true);
+                scan.Finish(results);
+                if(results==null) Snapshot(config,packages,links);
                 added = scan.Added;
                 return repaired || added.Count > 0;
             }
@@ -1503,6 +1579,9 @@ namespace RadialWheel
         private string theme = "Orbital Glass";
         private string layout = "Galaxy Burst";
         private readonly Stopwatch motion = new Stopwatch();
+        private readonly Stopwatch skyClock = new Stopwatch();
+        private float skyX,skyY,aimX,aimY;
+        private double lastSkyTime;
         private readonly Stopwatch highlight = new Stopwatch();
         private int previousHover = -1;
         private double shownEase = 1;
@@ -1527,7 +1606,11 @@ namespace RadialWheel
                 if (closing) Hide();
                 closing = false;
             }
-            else if (Visible && IsGalaxyLayout) galaxyTimer.Start();
+            else if (Visible) {
+                if(!skyClock.IsRunning) skyClock.Restart();
+                galaxyTimer.Interval=15;
+                galaxyTimer.Start();
+            }
             Invalidate();
         }
 
@@ -1637,6 +1720,10 @@ namespace RadialWheel
                 if (!closing && settled)
                 {
                     if (IsGalaxyLayout && animations) galaxyTimer.Interval = 30;
+                    else if(animations) {
+                        // The compact wheel can sleep between blinks.
+                        galaxyTimer.Interval=Math.Max(15,(int)((nextBlink-skyClock.Elapsed.TotalSeconds)*1000));
+                    }
                     else galaxyTimer.Stop();
                 }
             };
@@ -1783,17 +1870,42 @@ namespace RadialWheel
 
         private const int PageSize = 10;
         private int groupOffset;
-        private string PageHint
+        private const int AppPageSize = 8;
+        private int appOffset;
+        private int PageItems { get { return currentGroup<0 ? groups.Count : groups[currentGroup].Apps.Count; } }
+        private int PageLimit { get { return currentGroup<0 ? PageSize : AppPageSize; } }
+        private int PageStart { get { return currentGroup<0 ? groupOffset : appOffset; } }
+        private int PageCount { get { return (PageItems+PageLimit-1)/PageLimit; } }
+        private Rectangle PageRail
         {
-            get { return "Scroll  ·  " + (groupOffset / PageSize + 1) + " / " +
-                ((groups.Count + PageSize - 1) / PageSize); }
+            get { return new Rectangle(Width-(IsGalaxyLayout ? 42 : 18),Height/2-60,16,120); }
+        }
+        private bool overRail;
+        private void DrawPageRail(Graphics g)
+        {
+            if(PageCount<2) return;
+            Rectangle r=PageRail;
+            float h=Math.Max(12f,r.Height/(float)PageCount);
+            float y=r.Y+(r.Height-h)*(PageStart/PageLimit)/(PageCount-1);
+            float w=overRail ? 6 : 3;
+            float x=r.X+(r.Width-w)/2;
+            // A nearly invisible hit surface keeps the full layered-window target clickable.
+            using(var hit=new SolidBrush(Color.FromArgb(2,90,90,100))) g.FillRectangle(hit,r);
+            using(var track=RoundedRect(new RectangleF(x,r.Y,w,r.Height),w/2))
+            using(var thumb=RoundedRect(new RectangleF(x,y+2,w,h-4),w/2))
+            using(var shade=new SolidBrush(Color.FromArgb(overRail?72:26,150,145,185)))
+            using(var accent=new SolidBrush(Color.FromArgb(overRail?210:100,184,173,240))) {
+                g.FillPath(shade,track);
+                g.FillPath(accent,thumb);
+            }
         }
 
         private void ChangePage(int direction)
         {
-            if (currentGroup >= 0 || groups.Count <= PageSize || closing) return;
-            int pages = (groups.Count + PageSize - 1) / PageSize;
-            groupOffset = ((groupOffset / PageSize + pages + direction) % pages) * PageSize;
+            if (closing || PageCount<=1) return;
+            int offset=((PageStart/PageLimit+PageCount+direction)%PageCount)*PageLimit;
+            if(currentGroup<0) groupOffset=offset;
+            else appOffset=offset;
             hovered = -1;
             StartGalaxyAnimation();
             Invalidate();
@@ -1811,7 +1923,7 @@ namespace RadialWheel
             {
                 if (currentGroup < 0) return Math.Min(PageSize, groups.Count - groupOffset);
                 if (currentGroup >= groups.Count) return 0;
-                return groups[currentGroup].Apps.Count;
+                return Math.Min(AppPageSize,groups[currentGroup].Apps.Count-appOffset);
             }
         }
 
@@ -1954,7 +2066,7 @@ namespace RadialWheel
         {
             if (groups.Count == 0)
             {
-                MessageBox.Show("No app groups are configured yet. Right-click the tray icon and choose Settings.",
+                MessageBox.Show("No apps are available yet. Right-click the tray icon and choose Discover Apps or Settings.",
                     "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -1985,6 +2097,7 @@ namespace RadialWheel
             PrepareFrame();
             if (IsGalaxyLayout) EnsureBackground();
             StartGalaxyAnimation(true);
+            cloudPointer=PointToClient(Cursor.Position);
             RenderGlass();
             Show();
             BringToFront();
@@ -2013,6 +2126,16 @@ namespace RadialWheel
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            if(animations) {
+                cloudPointer=e.Location;
+                if(!IsGalaxyLayout) Invalidate();
+            }
+            if(animations && IsGalaxyLayout) {
+                aimX=(e.X/(float)Math.Max(1,Width)-0.5f)*22;
+                aimY=(e.Y/(float)Math.Max(1,Height)-0.5f)*16;
+            }
+            bool inside=PageCount>1 && PageRail.Contains(e.Location);
+            if(inside!=overRail) {overRail=inside;Invalidate();}
             if (keyboardPointer == Cursor.Position) return;
             keyboardPointer = null;
             int next = IndexAt(e.Location);
@@ -2022,13 +2145,17 @@ namespace RadialWheel
                 ChangeHover(nextHovered);
                 Invalidate();
             }
-            Cursor = (next >= 0 || (next == -2 && currentGroup >= 0))
+            Cursor = (next >= 0 || (next == -2 && currentGroup >= 0) || (PageCount>1 && PageRail.Contains(e.Location)))
                 ? Cursors.Hand : Cursors.Default;
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            cloudPointer=null;
+            if(animations && !IsGalaxyLayout) Invalidate();
+            aimX=aimY=0;
+            if(overRail) {overRail=false;Invalidate();}
             if (keyboardPointer == Cursor.Position) return;
             if (hovered != -1)
             {
@@ -2043,6 +2170,12 @@ namespace RadialWheel
             if (e.Button == MouseButtons.Right)
             {
                 RequestClose();
+                return;
+            }
+            if(PageCount>1 && PageRail.Contains(e.Location)) {
+                int page=(e.Y-PageRail.Top)*PageCount/PageRail.Height;
+                int delta=page-PageStart/PageLimit;
+                if(delta!=0) ChangePage(delta);
                 return;
             }
             int index = IndexAt(e.Location);
@@ -2123,14 +2256,15 @@ namespace RadialWheel
                     return;
                 }
                 currentGroup = index;
+                appOffset = 0;
                 hovered = -1;
                 StartGalaxyAnimation();
                 Invalidate();
             }
             else
             {
-                if (index < 0 || index >= groups[currentGroup].Apps.Count) return;
-                Launch(groups[currentGroup].Apps[index]);
+                if (index < 0 || index >= CurrentCount) return;
+                Launch(groups[currentGroup].Apps[appOffset+index]);
             }
         }
 
@@ -2169,7 +2303,8 @@ namespace RadialWheel
                     }
                 double cdx = point.X - Width / 2.0;
                 double cdy = point.Y - (Height / 2.0 - 10);
-                if (Math.Abs(cdx) <= 124 && Math.Abs(cdy) <= 36) return -2;
+                if (Math.Abs(cdx) <= 124 && Math.Abs(cdy) <= 50 ||
+                    Math.Abs(cdx)<=52 && cdy>=-10-51*Math.Min(1.65,Math.Max(0.78,(Height-360)/300.0)) && cdy<0) return -2;
                 return -1;
             }
             double dx = point.X - Width / 2.0;
@@ -2184,8 +2319,15 @@ namespace RadialWheel
             return (int)Math.Floor((angle + sweep / 2.0) / sweep) % count;
         }
 
+        #if DISCOVERY_TESTS
+        internal bool CaptureSelection=false;
+        internal AppItem TestSelection;
+        #endif
         private void Launch(AppItem app)
         {
+            #if DISCOVERY_TESTS
+            if(CaptureSelection) { TestSelection=app; return; }
+            #endif
             Hide();
             try
             {
@@ -2214,6 +2356,7 @@ namespace RadialWheel
                     "\n\nRight-click the tray icon, choose Settings, and check its path.",
                     "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+
         }
 
         private static Color GroupColor(string groupName)
@@ -2223,6 +2366,7 @@ namespace RadialWheel
             if (name.Contains("video") || name.Contains("photo"))
                 return Color.FromArgb(155, 110, 255);
             if (name.Contains("web")) return Color.FromArgb(66, 133, 244);
+            if (name=="ai") return Color.FromArgb(156,106,255);
             if (name.Contains("code")) return Color.FromArgb(0, 178, 190);
             if (name.Contains("music") || name.Contains("media"))
                 return Color.FromArgb(30, 200, 100);
@@ -2234,7 +2378,96 @@ namespace RadialWheel
                 return Color.FromArgb(0, 170, 220);
             if (name.Contains("file") || name.Contains("system"))
                 return Color.FromArgb(240, 190, 50);
-            return Color.FromArgb(255, 122, 26);
+            if(name.Contains("browser")) return Color.FromArgb(66,133,244);
+            if(name.Contains("editor") || name.Contains("development")) return Color.FromArgb(0,178,190);
+            if(name.Contains("assistant") || name.Contains("design")) return Color.FromArgb(174,118,255);
+            if(name.Contains("essential")) return Color.FromArgb(66,194,239);
+            if(name.Contains("utilities")) return Color.FromArgb(255,185,58);
+            int hash=17;
+            foreach(char ch in name) hash=unchecked(hash*31+ch);
+            return cloudPalette[(hash & Int32.MaxValue)%cloudPalette.Length];
+        }
+
+        private static readonly Color[] cloudPalette={Color.Coral,Color.MediumTurquoise,Color.CornflowerBlue,
+            Color.Orchid,Color.SandyBrown,Color.MediumSpringGreen,Color.HotPink,Color.SkyBlue};
+        private Point? cloudPointer;
+        private float gazeX,gazeY;
+        private double cloudTime;
+        private Color cloudTint=Color.White;
+
+        private readonly Random blinkRandom=new Random();
+        private double nextBlink;
+        private double Blink(double now)
+        {
+            if(!animations || now<nextBlink) return 0;
+            double t=now-nextBlink;
+            if(t>=0.20) {
+                nextBlink=now+3.2+blinkRandom.NextDouble()*3.6;
+                return 0;
+            }
+            return t<0.075 ? EaseOut(t/0.075) : 1-EaseOut(Math.Max(0,t-0.105)/0.095);
+        }
+
+        private void DrawCloud(Graphics g,float x,float y,float scale,int alpha,double now)
+        {
+            float blink=(float)Blink(now);
+            int index=currentGroup>=0 ? currentGroup : hovered<0 ? -1 : groupOffset+hovered;
+            Color target=index<0 ? Color.White : GroupColor(groups[index].Name);
+            float dx=0,dy=0;
+            if(animations && cloudPointer.HasValue) {
+                dx=cloudPointer.Value.X-x;
+                dy=cloudPointer.Value.Y-y;
+                float divisor=(float)Math.Max(95,Math.Sqrt(dx*dx+dy*dy));
+                dx/=divisor;dy/=divisor;
+            }
+            float ease=animations && IsGalaxyLayout ? (float)(1-Math.Exp(-14*Math.Max(0,now-cloudTime))) : 1;
+            cloudTime=now;
+            gazeX+=(dx-gazeX)*ease;
+            gazeY+=(dy-gazeY)*ease;
+            cloudTint=Color.FromArgb(BlendChannel(cloudTint.R,target.R,ease),
+                BlendChannel(cloudTint.G,target.G,ease),BlendChannel(cloudTint.B,target.B,ease));
+            var saved=g.Save();
+            g.TranslateTransform(x,y);
+            g.ScaleTransform(scale,scale);
+            g.RotateTransform(5*gazeX);
+            using(var gold=new Pen(Color.FromArgb(alpha,255,185,41),3.3f))
+            using(var ink=new Pen(Color.FromArgb(alpha,53,34,155),3f))
+            using(var fill=new SolidBrush(Color.FromArgb(alpha,cloudTint)))
+            using(var outline=new Pen(Color.FromArgb(alpha/2,156,145,242),1f))
+            using(var p=new GraphicsPath()) {
+                gold.StartCap=gold.EndCap=ink.StartCap=ink.EndCap=LineCap.Round;
+                g.DrawLine(gold,0,-23,0,-30);
+                for(int side=-1;side<=1;side+=2) {
+                    g.DrawLine(gold,side*13,-19,side*17,-25);
+                    g.DrawLine(gold,side*20,-9,side*27,-12);
+                }
+                p.AddBezier(-14,16,-28,16,-29,-2,-17,-5);
+                p.AddBezier(-17,-5,-17,-14,-8,-20,1,-16);
+                p.AddBezier(1,-16,9,-20,18,-14,18,-5);
+                p.AddBezier(18,-5,29,-1,27,16,14,16);
+                p.CloseFigure();
+                g.FillPath(fill,p);
+                g.DrawPath(outline,p);
+                g.TranslateTransform(gazeX*4,gazeY*3);
+                for(int side=-1;side<=1;side+=2) {
+                    float ex=side*7;
+                    if(gazeX*gazeX+gazeY*gazeY<0.04f)
+                        g.DrawBezier(ink,ex-3,1,ex-1,-2+3*blink,ex+1,-2+3*blink,ex+3,1);
+                    else {
+                        ex+=gazeX;
+                        if(blink<0.65f) g.DrawLine(ink,ex,-2+3*blink,ex,1-blink);
+                        else g.DrawLine(ink,ex-2.4f*blink,0.5f,ex+2.4f*blink,0.5f);
+                    }
+                }
+                g.DrawBezier(ink,-4,6,-2,9,2,9,4,6);
+            }
+            g.Restore(saved);
+        }
+
+        private static int BlendChannel(int from,int to,float ease)
+        {
+            int value=(int)Math.Round(from+(to-from)*ease);
+            return ease>0 && value==from ? from+Math.Sign(to-from) : value;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -2255,6 +2488,17 @@ namespace RadialWheel
 
         private void StartGalaxyAnimation(bool initial = false)
         {
+            if(initial) {
+                skyX=skyY=aimX=aimY=0;
+                cloudPointer=null;
+                cloudTime=0;
+                gazeX=gazeY=0;
+                cloudTint=Color.White;
+                lastSkyTime=0;
+                nextBlink=2.4+blinkRandom.NextDouble()*2.2;
+                if(animations) skyClock.Restart();
+                else skyClock.Reset();
+            }
             keyboardPointer = null;
             opening = initial;
             closing = false;
@@ -2484,6 +2728,37 @@ namespace RadialWheel
             }
         }
 
+        // Keep the backdrop on its own clock across page and group transitions.
+        // Only scenery responds to the pointer. Hit testing uses the original centers.
+        private void DrawDrift(Graphics g,float cx,float cy,double time)
+        {
+            if(!animations || time<=0.28) return;
+            float blend=(float)(1-Math.Exp(-6*Math.Max(0,time-lastSkyTime)));
+            lastSkyTime=time;
+            skyX+=(aimX-skyX)*blend;
+            skyY+=(aimY-skyY)*blend;
+            float fade=(float)EaseOut((time-0.28)/0.85);
+            using(var dust=new SolidBrush(Color.White)) {
+                for(int i=0;i<64;i++) {
+                    double phase=i*2.39996323;
+                    float depth=(i%5+1)/5f;
+                    double angle=phase+time*(0.008+depth*0.016);
+                    double orbit=0.17+0.5*((i*37)%67)/67.0;
+                    float x=cx+(float)(Width*orbit*Math.Cos(angle))-depth*skyX;
+                    float y=cy+(float)(Height*orbit*Math.Sin(angle))-depth*skyY;
+                    float pulse=(float)(0.5+0.5*Math.Sin(phase+time*(0.65+depth)));
+                    float size=1+depth*1.8f;
+                    Color tint=i%3==0 ? Color.FromArgb(147,222,255) : Color.FromArgb(209,187,255);
+                    if(depth>0.7f) {
+                        dust.Color=Color.FromArgb((int)(fade*(9+13*pulse)),tint);
+                        g.FillEllipse(dust,x-size*2,y-size*2,size*4,size*4);
+                    }
+                    dust.Color=Color.FromArgb((int)(fade*(46+104*pulse)),tint);
+                    g.FillEllipse(dust,x-size/2,y-size/2,size,size);
+                }
+            }
+        }
+
         private void DrawGalaxy(Graphics g)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -2501,6 +2776,7 @@ namespace RadialWheel
             g.CompositingMode = CompositingMode.SourceCopy;
             g.DrawImageUnscaled(galaxyBackground, 0, 0);
             g.CompositingMode = CompositingMode.SourceOver;
+            DrawDrift(g,centerX,centerY,skyClock.Elapsed.TotalSeconds);
             DrawStarburst(g, centerX, centerY, centers);
 
             double focus = animations && highlight.IsRunning
@@ -2521,11 +2797,11 @@ namespace RadialWheel
                 }
                 else
                 {
-                    name = groups[currentGroup].Apps[i].Name;
+                    name = groups[currentGroup].Apps[appOffset+i].Name;
                     accent = GroupColor(groups[currentGroup].Name);
                     if (currentGroup < icons.Count &&
-                        i < icons[currentGroup].Count)
-                        icon = icons[currentGroup][i];
+                        appOffset+i < icons[currentGroup].Count)
+                        icon = icons[currentGroup][appOffset+i];
                 }
 
                 PointF orb = centers[i];
@@ -2534,6 +2810,17 @@ namespace RadialWheel
                 float radius = orbRadius * (1 + 0.085f * amount);
                 float y = orb.Y - 4 * amount;
                 RectangleF tile = new RectangleF(orb.X - radius, y - radius, radius * 2, radius * 2);
+                if(amount>0 && animations) {
+                    float reach=radius*1.95f;
+                    using(var glow=new GraphicsPath()) {
+                        glow.AddEllipse(orb.X-reach,y-reach,reach*2,reach*2);
+                        using(var halo=new PathGradientBrush(glow)) {
+                            halo.CenterColor=Color.FromArgb((int)(128*amount),accent);
+                            halo.SurroundColors=new[]{Color.FromArgb(0,accent)};
+                            g.FillPath(halo,glow);
+                        }
+                    }
+                }
                 RectangleF shadow = tile;
                 shadow.Offset(0, 4);
                 using (GraphicsPath under = RoundedRect(shadow, radius * 0.52f))
@@ -2584,12 +2871,12 @@ namespace RadialWheel
             }
             else if (currentGroup < 0)
             {
-                title = "Choose a group";
-                subtitle = groups.Count > PageSize ? PageHint + "     Esc  Close" : "← →  Navigate     Esc  Close";
+                title = "";
+                subtitle = "← →  Navigate     Esc  Close";
             }
             else if (hovered >= 0)
             {
-                title = groups[currentGroup].Apps[hovered].Name;
+                title = groups[currentGroup].Apps[appOffset+hovered].Name;
                 subtitle = "Enter to open";
             }
             else
@@ -2598,16 +2885,29 @@ namespace RadialWheel
                 subtitle = "← →  Navigate     Esc  Back";
             }
 
-            RectangleF pill = new RectangleF(
-                centerX - 124, centerY - 36, 248, 72);
-            using (GraphicsPath pillPath = RoundedRect(pill, 20))
-            {
-                using (SolidBrush brush = new SolidBrush(Color.FromArgb(165 * opacity / 255, 26, 30, 48)))
-                    g.FillPath(brush, pillPath);
-                using (Pen pen = new Pen(Color.FromArgb(44 * opacity / 255, 220, 230, 255)))
-                    g.DrawPath(pen, pillPath);
+            // The caption shares the focused tile's light. Keep its back target fixed.
+            int selected=currentGroup>=0 ? currentGroup : hovered>=0 ? groupOffset+hovered : -1;
+            Color hue=selected>=0 ? GroupColor(groups[selected].Name) : Color.FromArgb(160,146,255);
+            RectangleF pill=new RectangleF(centerX-124,centerY-17,248,72);
+            using(var pool=new GraphicsPath()) {
+                pool.AddEllipse(centerX-168,centerY-83,336,166);
+                using(var haze=new PathGradientBrush(pool)) {
+                    haze.CenterColor=Color.FromArgb(opacity*145/255,13,16,34);
+                    haze.SurroundColors=new[]{Color.FromArgb(0,13,16,34)};
+                    g.FillPath(haze,pool);
+                }
             }
-            using (Font titleFont = new Font("Segoe UI", 13f, FontStyle.Bold))
+            using(var light=new GraphicsPath()) {
+                light.AddEllipse(centerX-118,centerY-65,236,76);
+                using(var bloom=new PathGradientBrush(light)) {
+                    bloom.CenterColor=Color.FromArgb(opacity*(selected<0 ? 45 : 70)/255,hue);
+                    bloom.SurroundColors=new[]{Color.FromArgb(0,hue)};
+                    g.FillPath(bloom,light);
+                }
+            }
+            float cloudScale=Math.Min(1.65f,Math.Max(0.78f,(Height-360)/300f));
+            DrawCloud(g,centerX,centerY-10-18*cloudScale,cloudScale,opacity,skyClock.Elapsed.TotalSeconds);
+            using (Font titleFont = Appearance.Type(15f, FontStyle.Bold))
             using (SolidBrush brush = new SolidBrush(Color.FromArgb(opacity, Color.White)))
             using (StringFormat format = new StringFormat())
             {
@@ -2615,20 +2915,29 @@ namespace RadialWheel
                 format.FormatFlags = StringFormatFlags.NoWrap;
                 format.Trimming = StringTrimming.EllipsisCharacter;
                 g.DrawString(title, titleFont, brush,
-                    new RectangleF(pill.X, pill.Y + 12, pill.Width, 26), format);
+                    new RectangleF(pill.X, pill.Y + 11, pill.Width, 29), format);
             }
-            using (Font subtitleFont = new Font("Segoe UI", 9f))
+            using (Font subtitleFont = Appearance.Type( 9f))
             using (SolidBrush brush = new SolidBrush(
-                Color.FromArgb(opacity, 170, 182, 210)))
+                Color.FromArgb(opacity, 192, 201, 226)))
             using (StringFormat format = new StringFormat())
             {
                 format.Alignment = StringAlignment.Center;
                 g.DrawString(subtitle, subtitleFont, brush,
-                    new RectangleF(pill.X, pill.Y + 41, pill.Width, 20), format);
+                    new RectangleF(pill.X, pill.Y + (title.Length==0 ? 21 : 43), pill.Width, 20), format);
             }
         }
 
         private void DrawWheel(Graphics g)
+        {
+            var state=g.Save();
+            DrawContents(g);
+            g.Restore(state);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            DrawPageRail(g);
+        }
+
+        private void DrawContents(Graphics g)
         {
             if (IsGalaxyLayout)
             {
@@ -2787,7 +3096,7 @@ namespace RadialWheel
                     float itemY = centerY + (float)(Math.Sin(angle) * itemRadius);
 
                     if (currentGroup < 0) DrawGroupItem(g, groupOffset + i, itemX, itemY);
-                    else DrawAppItem(g, currentGroup, i, itemX, itemY);
+                    else DrawAppItem(g, currentGroup, appOffset+i, itemX, itemY);
                 }
             }
 
@@ -2821,21 +3130,7 @@ namespace RadialWheel
                     g.DrawEllipse(outerPen, 3, 3, Width - 6, Height - 6);
             }
 
-            // Small dot grid in the centre, like the reference design.
-            {
-                Color dotColor = IsLightTheme
-                    ? Color.FromArgb(156, 163, 175)
-                    : Color.FromArgb(148, 163, 205);
-                using (SolidBrush dotBrush = new SolidBrush(dotColor))
-                {
-                    for (int row = -1; row <= 1; row++)
-                        for (int col = -1; col <= 1; col++)
-                            g.FillEllipse(dotBrush,
-                                centerX + col * 14 - 2.5f,
-                                centerY - 46 + row * 14 - 2.5f, 5, 5);
-                }
-            }
-
+            DrawCloud(g,centerX,centerY-43,1.17f,255,skyClock.Elapsed.TotalSeconds);
             string title;
             string subtitle;
             if (currentGroup < 0 && hovered >= 0)
@@ -2847,11 +3142,11 @@ namespace RadialWheel
             else if (currentGroup < 0)
             {
                 title = "Kiki";
-                subtitle = groups.Count > PageSize ? PageHint : hotkeyText;
+                subtitle = hotkeyText;
             }
             else if (hovered >= 0)
             {
-                title = groups[currentGroup].Apps[hovered].Name;
+                title = groups[currentGroup].Apps[appOffset+hovered].Name;
                 subtitle = groups[currentGroup].Name;
             }
             else
@@ -2861,7 +3156,7 @@ namespace RadialWheel
             }
 
             float titleSize = title.Length > 15 ? 11.5f : 14f;
-            using (Font titleFont = new Font("Segoe UI", titleSize, FontStyle.Bold))
+            using (Font titleFont = Appearance.Type( titleSize, FontStyle.Bold))
             using (SolidBrush titleBrush = new SolidBrush(labelHoverColor))
             using (StringFormat format = new StringFormat())
             {
@@ -2871,7 +3166,7 @@ namespace RadialWheel
                     new RectangleF(centerX - 80, centerY - 16, 160, 38), format);
             }
 
-            using (Font subtitleFont = new Font("Segoe UI", 8.5f))
+            using (Font subtitleFont = Appearance.Type( 8.5f))
             using (SolidBrush subtitleBrush = new SolidBrush(
                 IsLightTheme ? Color.FromArgb(107, 114, 128)
                              : Color.FromArgb(140, 147, 162)))
@@ -2911,13 +3206,13 @@ namespace RadialWheel
                     new RectangleF(itemX - 19, itemY - 34, 38, 38));
             }
             DrawLabel(g, groups[groupIndex].Apps[appIndex].Name,
-                itemX, itemY + 10, 112f, appIndex == hovered, 9f);
+                itemX, itemY + 10, 112f, appIndex == appOffset+hovered, 9f);
         }
 
         private void DrawLabel(Graphics g, string text, float centerX, float top,
             float width, bool bold, float size)
         {
-            using (Font font = new Font("Segoe UI", size,
+            using (Font font = Appearance.Type( size,
                 bold ? FontStyle.Bold : FontStyle.Regular))
             using (SolidBrush brush = new SolidBrush(
                 IsGalaxyLayout
@@ -2971,7 +3266,7 @@ namespace RadialWheel
             MinimizeBox = false;
             ShowInTaskbar = false;
             ClientSize = new Size(360, 130);
-            Font = new Font("Segoe UI", 10f);
+            Font = Appearance.Type( 10f);
 
             Label prompt = new Label();
             prompt.Text = label;
@@ -3051,7 +3346,7 @@ namespace RadialWheel
             ClientSize = new Size(740, 608);
             BackColor = Color.FromArgb(245, 247, 252);
             ForeColor = Color.FromArgb(25, 35, 57);
-            Font = new Font("Segoe UI", 10f);
+            Font = Appearance.Type( 10f);
             KeyPreview = true;
 
             Icon = RadialContext.CreateTrayIcon();
@@ -3129,11 +3424,13 @@ namespace RadialWheel
             Controls.Add(statusLabel);
 
             Button save = MakeButton("Save", 560, 552, 80, delegate { Save(); });
-            save.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            save.Font = Appearance.Type( 10f, FontStyle.Bold);
             Controls.Add(save);
             Controls.Add(MakeButton("Cancel", 648, 552, 80,
                 delegate { Close(); }));
 
+            Appearance.Attach(this,this,new Rectangle(598,9,122,33),save,config.LightSettings,
+                delegate(bool light) {config.LightSettings=light;});
             RefreshGroups(0);
         }
 
@@ -3156,7 +3453,7 @@ namespace RadialWheel
             hotkeyBox.ForeColor = Color.FromArgb(58, 60, 185);
             hotkeyBox.TextAlign = HorizontalAlignment.Center;
             hotkeyBox.Text = DisplayHotkey(pendingHotkey);
-            hotkeyBox.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
+            hotkeyBox.Font = Appearance.Type( 11f, FontStyle.Bold);
             hotkeyBox.SetBounds(145, 30, 200, 28);
             box.Controls.Add(hotkeyBox);
 
@@ -3194,13 +3491,13 @@ namespace RadialWheel
         {
             Label groupsLabel = new Label();
             groupsLabel.Text = "Groups";
-            groupsLabel.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            groupsLabel.Font = Appearance.Type( 10f, FontStyle.Bold);
             groupsLabel.SetBounds(20, 174, 300, 22);
             Controls.Add(groupsLabel);
 
             Label appsLabel = new Label();
             appsLabel.Text = "Apps in this group";
-            appsLabel.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            appsLabel.Font = Appearance.Type( 10f, FontStyle.Bold);
             appsLabel.SetBounds(300, 174, 300, 22);
             Controls.Add(appsLabel);
 
@@ -3227,13 +3524,23 @@ namespace RadialWheel
 
             Controls.Add(MakeButton("Add app...", 300, 448, 95,
                 delegate { AddApp(); }));
-            Controls.Add(MakeButton("Rename", 401, 448, 80,
+            Controls.Add(MakeButton("Rename", 398, 448, 73,
                 delegate { RenameApp(); }));
-            Controls.Add(MakeButton("Remove", 487, 448, 80,
+            Controls.Add(MakeButton("Remove", 474, 448, 76,
                 delegate { RemoveApp(); }));
-            Controls.Add(MakeButton("Up", 573, 448, 68,
+            Controls.Add(MakeButton("Move", 553,448,68,delegate {
+                if(SelectedGroup==null || appList.SelectedIndex<0) return;
+                var dest=QuickDialogs.Destination(config,SelectedGroup.Name);
+                if(ConfigManager.Move(config,SelectedGroup,appList.SelectedIndex,dest)) {
+                    int index=config.Groups.IndexOf(config.FindGroup(dest.Trim()));
+                    RefreshGroups(index);
+                    RefreshApps(config.Groups[index].Apps.Count-1);
+                    statusLabel.Text="Moved to "+dest+". Click Save to keep this choice.";
+                }
+            }));
+            Controls.Add(MakeButton("Up", 624, 448, 41,
                 delegate { MoveApp(-1); }));
-            Controls.Add(MakeButton("Down", 647, 448, 73,
+            Controls.Add(MakeButton("Down", 667, 448, 53,
                 delegate { MoveApp(1); }));
         }
 
@@ -3249,13 +3556,13 @@ namespace RadialWheel
                 if (e.Index < 0) return;
                 bool active = (e.State & DrawItemState.Selected) != 0;
                 using (SolidBrush fill = new SolidBrush(active ?
-                    Color.FromArgb(228, 233, 255) : Color.White))
+                    (config.LightSettings ? Color.FromArgb(228,233,255) : Color.FromArgb(65,54,119)) : list.BackColor))
                     e.Graphics.FillRectangle(fill, e.Bounds);
                 if (active)
                     e.Graphics.FillRectangle(Brushes.SlateBlue, e.Bounds.Left, e.Bounds.Top, 3, e.Bounds.Height);
                 TextRenderer.DrawText(e.Graphics, list.Items[e.Index].ToString(), e.Font,
                     Rectangle.Inflate(e.Bounds, -10, 0),
-                    active ? Color.FromArgb(53, 53, 155) : ForeColor,
+                    active && config.LightSettings ? Color.FromArgb(53, 53, 155) : ForeColor,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
                     TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 e.DrawFocusRectangle();
@@ -3465,13 +3772,6 @@ namespace RadialWheel
                     "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (group.Apps.Count >= 8)
-            {
-                MessageBox.Show(this, "\"" + group.Name + "\" already has 8 apps.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
             using (OpenFileDialog dialog = new OpenFileDialog())
             {
                 dialog.Title = "Choose an app for " + group.Name;
@@ -3488,6 +3788,7 @@ namespace RadialWheel
                 if (name == null) return;
 
                 group.Apps.Add(new AppItem(name, dialog.FileName));
+                config.Pinned.Add(dialog.FileName.Trim().ToLowerInvariant());
                 RefreshGroups(groupList.SelectedIndex);
                 RefreshApps(group.Apps.Count - 1);
                 statusLabel.Text = name + " added to " + group.Name + ". Click Save.";
@@ -3502,6 +3803,7 @@ namespace RadialWheel
             string name = PromptForm.Ask(this, "Rename app",
                 "Name to show on the wheel:", group.Apps[index].Name);
             if (name == null) return;
+            config.Pinned.Add(Environment.ExpandEnvironmentVariables(group.Apps[index].Path).Trim().ToLowerInvariant());
             group.Apps[index].Name = name;
             RefreshApps(index);
         }
@@ -3531,7 +3833,7 @@ namespace RadialWheel
 
         private void Save()
         {
-            if (config.TotalApps == 0)
+            if (config.TotalApps == 0 && config.Groups.Count>0)
             {
                 MessageBox.Show(this, "Add at least one app before saving.",
                     "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -3580,7 +3882,7 @@ namespace RadialWheel
         }
     }
 
-    internal class RadialContext : ApplicationContext
+    internal partial class RadialContext : ApplicationContext
     {
         private readonly WheelForm form;
         private readonly NotifyIcon tray;
@@ -3599,7 +3901,7 @@ namespace RadialWheel
             config = ConfigManager.LoadOrCreate(out created);
 
             List<string> addedOnStartup = new List<string>();
-            if (config.AutoUpdate)
+            if (!created && config.AutoUpdate)
             {
                 try
                 {
@@ -3620,7 +3922,7 @@ namespace RadialWheel
             form.SetTheme(config.Theme);
             form.SetLayout(config.Layout);
             form.SetAnimations(config.Animations);
-            form.SetGroups(config.Groups);
+            RefreshWheel(true);
             form.CreateControl();
             IntPtr handle = form.Handle; // Forces handle creation while hidden.
 
@@ -3695,7 +3997,10 @@ namespace RadialWheel
 
             ToolStripMenuItem rescan = new ToolStripMenuItem("Rescan for new apps");
             rescan.Click += delegate { RescanApps(true); };
+            menu.Items.Add("Discover Apps...",null,delegate { BrowseQuickApps(); });
+            menu.Items.Add("Quick access interests...",null,delegate { ChooseInterests(); });
             menu.Items.Add(rescan);
+            menu.Items.Add("Review app groups...",null,delegate { ReviewGroups(); });
 
             ToolStripMenuItem edit = new ToolStripMenuItem("Edit config file");
             edit.Click += delegate { EditConfig(); };
@@ -3724,8 +4029,60 @@ namespace RadialWheel
             return menu;
         }
 
+        private bool reviewing;
+        private void ReviewGroups()
+        {
+            if(reviewing) return;
+            if(settingsForm!=null && !settingsForm.IsDisposed) {
+                MessageBox.Show("Close Settings before reviewing your groups.","Kiki");
+                return;
+            }
+            reviewing=true;
+            try {
+                var updated=config.Clone();
+                var choices=ConfigManager.Review(updated);
+                if(choices.Count==0) {
+                    MessageBox.Show("No changes suggested for the standard groups.","Kiki");
+                    return;
+                }
+                using(var dialog=new Form {Text="Kiki · Review app groups",ClientSize=new Size(660,480),
+                    StartPosition=FormStartPosition.CenterScreen,Font=Appearance.Type(10),MinimizeBox=false,
+                    MinimumSize=new Size(600,400)}) {
+                    var list=new CheckedListBox {CheckOnClick=true,HorizontalScrollbar=true,
+                        Bounds=new Rectangle(18,78,624,308),Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right};
+                    foreach(var change in choices) list.Items.Add(change,change.Destination!=null);
+                    var info=new Label { Text="Review the suggested moves. Check any extra apps you want to hide.\nNothing is uninstalled. Custom groups are skipped. Kiki saves a backup first.",
+                        Bounds=new Rectangle(18,14,624,60),Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right };
+                    var hide=new CheckBox { Text="Select all suggested hides",Bounds=new Rectangle(18,390,350,30),
+                        Anchor=AnchorStyles.Bottom|AnchorStyles.Left };
+                    hide.CheckedChanged+=delegate {
+                        for(int i=0;i<choices.Count;i++) if(choices[i].Destination==null) list.SetItemChecked(i,hide.Checked);
+                    };
+                    var cancel=new Button {Text="Cancel",DialogResult=DialogResult.Cancel,Bounds=new Rectangle(364,426,112,36),
+                        Anchor=AnchorStyles.Bottom|AnchorStyles.Right};
+                    var apply=new Button {Text="Apply selected",DialogResult=DialogResult.OK,Bounds=new Rectangle(486,426,156,36),
+                        Anchor=AnchorStyles.Bottom|AnchorStyles.Right};
+                    dialog.Controls.AddRange(new Control[]{info,list,hide,cancel,apply});
+                    dialog.CancelButton=cancel;
+                    if(dialog.ShowDialog()!=DialogResult.OK || list.CheckedItems.Count==0) return;
+                    var selected=new List<ConfigManager.Suggestion>();
+                    foreach(ConfigManager.Suggestion item in list.CheckedItems) selected.Add(item);
+                    ConfigManager.ApplyReview(updated,selected);
+                    string backup=Path.Combine(ConfigManager.ConfigDirectory,"before-review-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".bak");
+                    File.Copy(ConfigManager.ConfigPath,backup);
+                    ConfigManager.Save(updated);
+                    ConfigManager.RecordRemovedApps(config,updated);
+                    config=updated;
+                    RefreshWheel(true);
+                    tray.ShowBalloonTip(3000,"Kiki","Updated your groups. Backup saved beside config.txt.",ToolTipIcon.Info);
+                }
+            } catch(Exception ex) { MessageBox.Show(ex.Message,"Kiki",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+            finally { reviewing=false; }
+        }
+
         private void OpenSettings()
         {
+            if (reviewing) return;
             if (settingsForm != null && !settingsForm.IsDisposed)
             {
                 settingsForm.BringToFront();
@@ -3750,7 +4107,7 @@ namespace RadialWheel
                     form.SetTheme(config.Theme);
                     form.SetLayout(config.Layout);
                     form.SetAnimations(config.Animations);
-                    form.SetGroups(config.Groups);
+                    RefreshWheel(true);
                     tray.Text = "Kiki - " + config.Hotkey;
                     SetStartupEnabled(startWithWindows, false);
                     SetupWatchers();
@@ -3785,7 +4142,7 @@ namespace RadialWheel
 
         private void RescanApps(bool manual)
         {
-            if (!manual && !config.AutoUpdate) return;
+            if (reviewing || (!manual && !config.AutoUpdate)) return;
 
             if (settingsForm != null && !settingsForm.IsDisposed)
             {
@@ -3804,11 +4161,12 @@ namespace RadialWheel
                 List<string> added;
                 WheelConfig updated = config.Clone();
                 bool changed = ConfigManager.Rescan(updated, out added, manual);
+                if(!changed) RefreshWheel(false);
                 if (changed)
                 {
                     ConfigManager.Save(updated);
                     config = updated;
-                    form.SetGroups(config.Groups);
+                    RefreshWheel(true);
                     #if !DISCOVERY_TESTS
                     tray.ShowBalloonTip(4000, "Kiki updated",
                         added.Count==0 ? "Removed duplicate apps from your groups." : "Added " + DescribeAdded(added) + ".",
@@ -3917,7 +4275,7 @@ namespace RadialWheel
             form.SetTheme(config.Theme);
             form.SetLayout(config.Layout);
             form.SetAnimations(config.Animations);
-            form.SetGroups(config.Groups);
+            RefreshWheel(true);
             tray.Text = "Kiki - " + config.Hotkey;
             tray.ShowBalloonTip(2500, "Kiki reloaded",
                 config.Groups.Count + " groups, " + config.TotalApps +

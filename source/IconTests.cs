@@ -45,7 +45,7 @@ class IconTests : WheelForm
             packages++;
         }
         Console.WriteLine("PASS local manifest icons: "+packages);
-        var group = c.FindGroup("Windows Tools");
+        var group = c.CategoryGroup("Windows Tools");
         var images = new HashSet<string>();
         foreach (AppItem a in group.Apps)
             Check(images.Add(Pixels(cache[a.Path])), "Repeated Windows Tools icon "+a.Name);
@@ -74,18 +74,25 @@ class IconTests : WheelForm
         dynamic link=shell.CreateShortcut(linkPath);
         link.TargetPath=Path.Combine(Environment.SystemDirectory,"charmap.exe");
         link.Save();
+        string notePath=Path.Combine(folder,"Notepad.lnk");
+        dynamic note=shell.CreateShortcut(notePath);
+        note.TargetPath=Path.Combine(Environment.SystemDirectory,"notepad.exe");
+        note.Save();
         const string calculator=@"shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App";
         ConfigManager.TestPackages.Add(new AppItem("Calculator",calculator));
         List<string> added;
-        Check(ConfigManager.Rescan(fresh,out added,false) && added.Count==2,"New apps");
+        Check(ConfigManager.Rescan(fresh,out added,false) && added.Count==2 &&
+            fresh.FindGroup("Files & System").Apps.Exists(a=>a.Path==notePath) &&
+            fresh.FindGroup("Windows Tools")==null, "Notepad and Calculator added, Character Map skipped");
+        fresh.FindGroup("Favorites").Apps.Add(new AppItem("Character Map",linkPath));
         SetGroups(fresh.Groups);
         cache=(Dictionary<string,Bitmap>)Field("iconCache");
         using (var fallback=SystemIcons.Application.ToBitmap())
         {
-            Check(Pixels(cache[linkPath])!=Pixels(fallback) && Pixels(cache[calculator])!=Pixels(fallback)
+            Check(Pixels(cache[notePath])!=Pixels(fallback) && Pixels(cache[linkPath])!=Pixels(fallback) && Pixels(cache[calculator])!=Pixels(fallback)
                 && Pixels(cache[linkPath])!=Pixels(cache[calculator]),"New icons");
         }
-        Console.WriteLine("PASS new package and new shortcut, cache replaced");
+        Console.WriteLine("PASS discovered Notepad and Calculator, manual Character Map icon, cache replaced");
         if (mode=="--calculator" || mode=="--charmap")
         {
             string path=mode=="--calculator"?calculator:linkPath;

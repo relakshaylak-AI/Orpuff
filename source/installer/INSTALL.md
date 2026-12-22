@@ -1,4 +1,4 @@
-# Kiki 1.6.3 for Windows
+# Kiki 2.0.6 for Windows
 
 This is an unsigned, per-user installer candidate. Target Windows 11 x64
 with .NET Framework 4.8.1, an interactive desktop, Windows Script Host
@@ -109,3 +109,10 @@ and preserved user data. Validate publisher signing and policy behavior
 separately.
 
 
+
+## First use in 2.0
+
+Choose interests on a new profile, or select Manual setup. Existing profiles
+skip onboarding. Use the tray menu to open Discover Apps or Quick access
+interests. Settings > Move saves manual group choices. Review app groups
+is optional for older layouts. Back up the profile before updating.

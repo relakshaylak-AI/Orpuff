@@ -1,4 +1,4 @@
-KIKI 1.6.3
+KIKI 2.0.6
 Portable edition for Windows x64  |  Unsigned release candidate
 
 This is a local evaluation build. Independent clean-PC validation is pending.
@@ -28,13 +28,14 @@ FIRST RUN
 3. Double-click Kiki.exe. START-HERE.bat is an optional shortcut.
    It starts the adjacent executable and does not install or compile anything.
    If an older copy is running, use its tray menu to exit it first.
-4. With no saved profile the app scans locally and opens Settings to choose
+4. On a new profile, select your interests or choose Manual setup for no
+   automatic additions. Kiki opens Settings so you can choose
    the opening key. Ctrl+Alt+Space is the initial suggestion. Use an unused
    combination, then Save. A plain letter can interfere with normal typing.
    An existing profile keeps its saved shortcut if Windows accepts it.
    Shortcuts need a final key such as Q, Space or F8. Modifier-only
    combinations and invalid key codes are rejected before registration.
-5. Look for the colored wheel in the notification area, including hidden
+5. Look for the Kiki cloud in the notification area, including hidden
    icons. Start with Windows is optional. It is separate from automatic
    discovery and needs a stable path to the executable.
 
@@ -49,7 +50,28 @@ the wheel to dismiss it. Right-click the tray icon for Settings or Exit.
 Settings controls the hotkey, startup, groups, apps, layout, theme, automatic
 discovery and animations. Turning off animations disables the opening burst
 and floating motion. The wheel shows ten groups per page and up to eight
-apps per group. Full categories continue in numbered groups.
+apps per page inside a group. Scroll or press Page Up / Page Down inside
+a group for more apps. A category can span several pages.
+
+QUICK ACCESS
+
+Right-click the tray icon and choose Quick access interests to adjust which
+groups get automatic additions. Existing groups and apps stay in place.
+The first run preselects Web, Code, AI, Office & Work and Chat.
+Manual setup turns off automatic scans. Re-enable them in Settings if wanted.
+
+Discover Apps shows available suggestions and overflow. Search by name or
+group. Select an app, choose or type a group, click Add to group, then Save.
+Include unclassified apps shows low-confidence entries only on request.
+The registry is a source of suggestions only. Check the displayed target
+before pinning an app. To change a placement, select an app in Settings,
+choose Move, pick a destination, then Save. Manual choices take precedence.
+
+Only high-confidence matches with a usable launch target are added
+automatically. Automatic additions stop at eight entries per group and
+ten groups. Manual additions can span pages. Missing local shortcuts and
+known unavailable targets are hidden from the wheel on refresh, while
+their saved entries are kept. A scan cannot guarantee a successful launch.
 
 DISCOVERY AND LIMITATIONS
 
@@ -61,6 +83,22 @@ while running. Scans may be deferred while Settings is open. Close Settings
 and choose Rescan for new apps in the tray for a manual check. To disable
 background scans, clear Automatically add newly installed apps and save.
 That setting does not download or update Kiki.
+
+Local classification uses exact catalog names, shortcuts, installation
+directories, Windows version information, package identifiers and available
+category hints. It never downloads rules or sends an app list to a server.
+Apps you launch may have their own internet requirements.
+
+Automatic discovery prioritizes recognized apps. Editors and developer tools
+go in Code. Standalone AI assistants and generation tools go in AI.
+Unrecognized shortcuts, installers and background utilities are skipped.
+Add missing apps manually in Settings. Browser-only sites require installed
+shortcuts with recognized names.
+
+For an existing wheel, choose Review app groups from the tray. Review
+proposed moves and explicitly select any apps you want to hide. Custom
+groups are skipped. Standard group names and numbered versions are eligible.
+Applying saves a before-review backup next to config.txt. No app is uninstalled.
 
 Grouping uses names, known aliases, target paths and selected game launch
 arguments. It cannot identify every application or edition. Portable apps,
@@ -128,6 +166,6 @@ For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
 Contact the person who provided this build through your existing channel.
-No public help desk is configured. Include version 1.6.3, Windows build,
+No public help desk is configured. Include version 2.0.6, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.

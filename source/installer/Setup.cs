@@ -10,14 +10,14 @@ using System.Windows.Forms;
 [assembly:AssemblyTitle("Kiki Setup")]
 [assembly:AssemblyProduct("Kiki Setup")]
 [assembly:AssemblyCompany("Kiki")]
-[assembly:AssemblyVersion("1.6.3.0")]
-[assembly:AssemblyInformationalVersion("1.6.3")]
+[assembly:AssemblyVersion("2.0.6.0")]
+[assembly:AssemblyInformationalVersion("2.0.6")]
 
 namespace RadialWheel
 {
     internal static class Setup
     {
-        const string Caption = "Kiki Setup 1.6.3";
+        const string Caption = "Kiki Setup 2.0.6";
         static bool Running()
         {
             foreach (string name in new[]{"Kiki","RadialWheel"}) {
@@ -71,6 +71,7 @@ namespace RadialWheel
 
     public sealed class Wizard : Form
     {
+        bool lightMode;
         readonly Button next = new Button(), back = new Button(), cancel = new Button();
         readonly Label title = new Label(), body = new Label(), note = new Label();
         readonly TextBox destination=new TextBox { Name="Destination" };
@@ -98,7 +99,7 @@ namespace RadialWheel
             StartPosition=FormStartPosition.CenterScreen;
             FormBorderStyle=FormBorderStyle.FixedDialog;
             MaximizeBox=false;
-            Font=new Font("Segoe UI",10);
+            Font=Appearance.Type(10);
             BackColor=Color.White;
             ForeColor=Color.FromArgb(27,31,55);
             AutoScaleMode=AutoScaleMode.Dpi;
@@ -112,10 +113,10 @@ namespace RadialWheel
                 logo.Disposed+=delegate { logo.Image.Dispose(); };
                 banner.Controls.Add(logo);
             }
-            banner.Controls.Add(new Label {Text="WINDOWS    /    1.6.3",ForeColor=Color.FromArgb(40,30,100),
-                TextAlign=ContentAlignment.MiddleRight,Bounds=new Rectangle(390,21,198,44)});
+            banner.Controls.Add(new Label {Text="WINDOWS    /    2.0.6",ForeColor=Color.FromArgb(40,30,100),
+                TextAlign=ContentAlignment.MiddleRight,Bounds=new Rectangle(224,21,224,44)});
             Controls.Add(banner);
-            title.Font=new Font("Segoe UI Semibold",17);
+            title.Font=Appearance.Type(17,FontStyle.Bold);
             title.SetBounds(28,106,566,46);
             body.SetBounds(31,162,555,80);
             body.AutoEllipsis=true;
@@ -173,6 +174,12 @@ namespace RadialWheel
                 else if (page==3) DialogResult=DialogResult.OK;
             };
             FormClosing+=delegate(object sender,FormClosingEventArgs e) { if(page==2) e.Cancel=true; };
+            Appearance.Attach(this,banner,new Rectangle(466,25,122,36),next,false,
+                delegate(bool light) {
+                    lightMode=light;
+                    note.ForeColor=light ? Color.FromArgb(79,84,112) : Color.FromArgb(182,183,209);
+                    RefreshSpace();
+                });
             ShowPage(0);
         }
 
@@ -194,7 +201,8 @@ namespace RadialWheel
                 next.Enabled=false;
                 capacity.Text=error.Message;
             }
-            capacity.ForeColor=next.Enabled ? Color.DarkSlateBlue : Color.Firebrick;
+            capacity.ForeColor=next.Enabled ? (lightMode ? Color.DarkSlateBlue : Color.FromArgb(196,186,255))
+                : (lightMode ? Color.Firebrick : Color.LightPink);
         }
 
         void ShowPage(int step)

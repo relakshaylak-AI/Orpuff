@@ -20,7 +20,7 @@ class ProfileChecks
         WheelConfig c = ConfigManager.LoadOrCreate(out created);
         Require(created && File.Exists(ConfigManager.ConfigPath) && c.Hotkey == "Ctrl+Alt+Space"
             && !c.HotkeyChosen && c.AutoUpdate && c.Animations && c.Layout == "Galaxy Burst"
-            && c.FindGroup("Windows Tools").Apps.Count == 1, "First-run settings and package discovery");
+            && c.CategoryGroup("Windows Tools").Apps.Count == 1, "First-run settings and package discovery");
         Console.WriteLine("PASS simulated first profile creation and defaults");
         c.Hotkey = "Alt+Q";
         c.HotkeyChosen = true;
@@ -35,7 +35,7 @@ class ProfileChecks
             "Profile reuse");
         Console.WriteLine("PASS synthetic saved shortcut, disabled discovery and hotkey round trip");
         // Provide the rendering tests with a known, non-personal profile.
-        var tools = c.FindGroup("Windows Tools");
+        var tools = c.CategoryGroup("Windows Tools");
         tools.Apps.Add(new AppItem("Clock", @"shell:AppsFolder\Microsoft.WindowsAlarms_8wekyb3d8bbwe!App"));
         tools.Apps.Add(new AppItem("Snipping Tool", @"shell:AppsFolder\Microsoft.ScreenSketch_8wekyb3d8bbwe!App"));
         tools.Apps.Add(new AppItem("Photos", @"shell:AppsFolder\Microsoft.Windows.Photos_8wekyb3d8bbwe!App"));

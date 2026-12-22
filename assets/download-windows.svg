@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="352" height="64" viewBox="0 0 352 64" role="img" aria-label="Download Kiki for Windows">
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="64" viewBox="0 0 352 64" role="img" aria-label="Download Kiki v2.0.6">
   <rect width="352" height="64" rx="16" fill="#492dd1"/>
   <g transform="translate(23 18)" fill="none" stroke="#ffbf36" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M14 1v17m-7-7 7 7 7-7M2 19v5q0 2 2 2h20q2 0 2-2v-5"/>
   </g>
-  <text x="66" y="39" fill="white" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" font-size="20">Download Kiki for Windows</text>
+  <text x="66" y="39" fill="white" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" font-size="22">Download Kiki v2.0.6</text>
 </svg>

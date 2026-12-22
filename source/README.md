@@ -5,7 +5,7 @@ app groups, then select an app with the mouse or keyboard. Choose the
 full-screen Galaxy Burst layout or a compact radial menu. Animations are
 optional.
 
-**1.6.3 is an unsigned release candidate.** The local test suite uses
+**2.0.6 is an unsigned release candidate.** The local test suite uses
 simulated profiles. Independent clean-PC testing is still pending.
 See [installation and removal](installer/INSTALL.md) for the per-user setup EXE.
 
@@ -21,7 +21,7 @@ to run reviewed local scripts.
 
 ```powershell
 .\Build-Release.ps1
-.\Test-Release.ps1 -Version 1.6.3
+.\Test-Release.ps1 -Version 2.0.6
 ```
 
 The first command generates the executable icon and window header from Kiki.png,
@@ -75,3 +75,22 @@ The ignore rules allow only reviewed paths. Update them deliberately when
 adding source files and inspect staged changes before committing.
 
 
+
+## Quick access in 2.0
+
+The launcher embeds AppCatalog.tsv. To extend it without recompiling, put
+AppCatalog.tsv in %APPDATA%\RadialWheel with one line per category. Use
+the exact group name, one tab and one or more app names separated by |.
+For example, the following row recognizes two product labels.
+
+~~~text
+Code	Example Editor|Example IDE
+~~~
+
+Only names are read. Commands, installers and web addresses are never run
+by the catalog. Local files up to 256 KiB are refreshed on the next scan.
+Changes affect future matches. Existing placements remain in the profile.
+QuickAccess.cs contains offline ranking, eligibility checks, pinning and UI.
+QuickAccessTests.cs exercises crowded profiles with local synthetic data.
+Confidence levels are rules, not measured probabilities. File and package
+checks cannot predict missing dependencies, licensing or Windows policy.

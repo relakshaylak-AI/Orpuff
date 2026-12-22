@@ -23,7 +23,7 @@ if ($LASTEXITCODE) { throw 'Icon exporter compilation failed' }
 $header = Join-Path $work 'Header.png'
 & $tool $icon (Join-Path $PSScriptRoot 'Kiki.png') $header
 if ($LASTEXITCODE) { throw 'Icon export failed' }
-& $compiler @flags /target:winexe "/win32icon:$icon" "/resource:$header,Kiki.Header.png" "/out:$exe" $source (Join-Path $PSScriptRoot 'StartupLink.cs')
+& $compiler @flags /target:winexe "/win32icon:$icon" "/resource:$header,Kiki.Header.png" "/out:$exe" "/resource:$PSScriptRoot\AppCatalog.tsv,Kiki.AppCatalog.tsv" $source (Join-Path $PSScriptRoot 'QuickAccess.cs') (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'Appearance.cs')
 if ($LASTEXITCODE) { throw 'Release build failed' }
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
 if ($info.ProductVersion -ne $version -or $info.FileVersion -ne "$version.0" -or
@@ -50,7 +50,7 @@ Write-Output "SHA256 $hash"
 $setupName = "Setup.exe"
 $setup = Join-Path $dist $setupName
 if ((Test-Path -LiteralPath $setup) -or (Test-Path -LiteralPath "$setup.sha256")) { throw 'Installer already exists' }
-& $compiler @flags /target:winexe "/win32icon:$icon" "/resource:$header,Kiki.Header.png" "/resource:$exe,Kiki.exe" "/out:$work\$setupName" (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'installer\Installation.cs') (Join-Path $PSScriptRoot 'installer\Setup.cs')
+& $compiler @flags /target:winexe "/win32icon:$icon" "/resource:$header,Kiki.Header.png" "/resource:$exe,Kiki.exe" "/out:$work\$setupName" (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'Appearance.cs') (Join-Path $PSScriptRoot 'installer\Installation.cs') (Join-Path $PSScriptRoot 'installer\Setup.cs')
 if ($LASTEXITCODE) { throw 'Installer compilation failed' }
 if ([Diagnostics.FileVersionInfo]::GetVersionInfo("$work\$setupName").ProductVersion -ne $version) { throw 'Setup version mismatch' }
 [IO.File]::Copy("$work\$setupName",$setup)

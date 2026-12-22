@@ -1,6 +1,6 @@
 # Local checks only. Does not run the release entry point or launch any configured app.
 [CmdletBinding()]
-param([string]$Version = '1.6.3')
+param([string]$Version = '2.0.6')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
@@ -52,7 +52,8 @@ try {
     if ($LASTEXITCODE) { throw 'Build probe' }
     & $compiler @flags /target:exe "/out:$work\PortableChecks.exe" (Join-Path $PSScriptRoot 'tools\PortableChecks.cs')
     if ($LASTEXITCODE) { throw 'Build portable checks' }
-    & $bat
+    # Keep the detached probe from holding the test runner's output pipe open.
+    Start-Process -FilePath $env:ComSpec -ArgumentList ('/d /c ""'+$bat+'""') -WindowStyle Hidden -RedirectStandardOutput "$probe\stdout.txt" -RedirectStandardError "$probe\stderr.txt"
     try {
         for ($i=0; $i -lt 80 -and !(Test-Path -LiteralPath "$probe\probe.ready"); $i++) { Start-Sleep -Milliseconds 50 }
         if (!(Test-Path -LiteralPath "$probe\probe.ready")) { throw 'Batch did not start adjacent probe' }
@@ -60,9 +61,13 @@ try {
         & "$work\PortableChecks.exe" $exe $Version
         if ($LASTEXITCODE) { throw 'Packaged assembly check failed' }
     } finally { [IO.File]::WriteAllText("$probe\probe.done","done") }
-    foreach ($suite in @('ProfileChecks','DiscoveryTests','BurstTests','IconTests')) {
+    # Read real version resources from this inert fixture, never start it.
+    '[assembly:System.Reflection.AssemblyTitle("Unfamiliar editor")] [assembly:System.Reflection.AssemblyProduct("PyCharm")] [assembly:System.Reflection.AssemblyCompany("JetBrains")] class Fixture { static void Main() {} }' | Set-Content -Encoding ASCII "$work\MetadataFixture.cs"
+    & $compiler @flags /target:winexe "/out:$work\MetadataFixture.exe" "$work\MetadataFixture.cs"
+    if ($LASTEXITCODE) { throw 'Compile metadata fixture' }
+    foreach ($suite in @('ProfileChecks','DiscoveryTests','QuickAccessTests','BurstTests','IconTests')) {
         $file = if ($suite -eq 'ProfileChecks') { "tools\$suite.cs" } else { "$suite.cs" }
-        & $compiler @flags /target:exe /define:DISCOVERY_TESTS "/main:$suite" "/out:$work\$suite.exe" $source (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot $file)
+        & $compiler @flags /target:exe /define:DISCOVERY_TESTS "/main:$suite" "/out:$work\$suite.exe" "/resource:$PSScriptRoot\AppCatalog.tsv,Kiki.AppCatalog.tsv" $source (Join-Path $PSScriptRoot 'QuickAccess.cs') (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'Appearance.cs') (Join-Path $PSScriptRoot $file)
         if ($LASTEXITCODE) { throw "Compile $suite" }
         & "$work\$suite.exe"
         if ($LASTEXITCODE) { throw "Failed $suite" }
