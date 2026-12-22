@@ -10,14 +10,14 @@ using System.Windows.Forms;
 [assembly:AssemblyTitle("Kiki Setup")]
 [assembly:AssemblyProduct("Kiki Setup")]
 [assembly:AssemblyCompany("Kiki")]
-[assembly:AssemblyVersion("1.6.2.0")]
-[assembly:AssemblyInformationalVersion("1.6.2")]
+[assembly:AssemblyVersion("1.6.3.0")]
+[assembly:AssemblyInformationalVersion("1.6.3")]
 
 namespace RadialWheel
 {
     internal static class Setup
     {
-        const string Caption = "Kiki Setup 1.6.2";
+        const string Caption = "Kiki Setup 1.6.3";
         static bool Running()
         {
             foreach (string name in new[]{"Kiki","RadialWheel"}) {
@@ -112,7 +112,7 @@ namespace RadialWheel
                 logo.Disposed+=delegate { logo.Image.Dispose(); };
                 banner.Controls.Add(logo);
             }
-            banner.Controls.Add(new Label {Text="WINDOWS    /    1.6.2",ForeColor=Color.FromArgb(40,30,100),
+            banner.Controls.Add(new Label {Text="WINDOWS    /    1.6.3",ForeColor=Color.FromArgb(40,30,100),
                 TextAlign=ContentAlignment.MiddleRight,Bounds=new Rectangle(390,21,198,44)});
             Controls.Add(banner);
             title.Font=new Font("Segoe UI Semibold",17);

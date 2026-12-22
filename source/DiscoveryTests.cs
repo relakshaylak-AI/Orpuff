@@ -107,6 +107,34 @@ class DiscoveryTests : WheelForm
         ConfigManager.TestPackages.Add(new AppItem("Spotify",@"shell:AppsFolder\Test_abc!Music"));
         Scan(c,4);
         Scan(c,0);
+        string edge=Exe("msedge");
+        string standard=Link(user,"Microsoft Edge",edge);
+        string copy=Link(common,"Microsoft Edge (2)",edge,"--no-first-run --start-maximized");
+        Link(user,"Edge Work",edge,"--profile-directory=Work");
+        Link(common,"Edge Personal",edge,"--profile-directory=Personal");
+        Link(user,"Mail Site",edge,"--app=https://example.invalid");
+        Scan(c,4);
+        Scan(c,0);
+        WheelConfig duplicates=c.Clone();
+        var web=duplicates.FindGroup("Web");
+        int count=web.Apps.Count;
+        web.Apps.Add(new AppItem("Edge",edge));
+        web.Apps.Add(new AppItem("Microsoft Edge (2)",copy));
+        web.Apps.Add(new AppItem("Microsoft Edge",standard));
+        web.Apps.Add(new AppItem("Microsoft Edge",@"shell:AppsFolder\MSEdge"));
+        duplicates.EnsureGroup("Pinned").Apps.Add(new AppItem("My browser",standard));
+        var custom=duplicates.EnsureGroup("Custom");
+        custom.Apps.Add(new AppItem("Same label",Exe("other1")));
+        custom.Apps.Add(new AppItem("Same label",Exe("other2")));
+        custom.Apps.Add(new AppItem("Same label",custom.Apps[0].Path));
+        List<string> changes;
+        Check(ConfigManager.Rescan(duplicates,out changes,true) && changes.Count==0 &&
+            web.Apps.Count==count && duplicates.FindGroup("Pinned").Apps.Count==1 && custom.Apps.Count==2,
+            "repair saved Edge aliases and exact duplicates, preserve other groups and unrelated targets");
+        ConfigManager.Save(duplicates);
+        var repaired=ConfigManager.Load();
+        Check(!ConfigManager.Rescan(repaired,out changes,true) && repaired.TotalApps==duplicates.TotalApps,
+            "saved repair is stable on rescan");
         WheelConfig after = c.Clone();
         after.FindGroup("Office & Work").Apps.Clear();
         ConfigManager.RecordRemovedApps(c,after);

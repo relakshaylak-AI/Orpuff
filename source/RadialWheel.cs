@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Kiki")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
 [assembly: System.Reflection.AssemblyCompany("Kiki")]
-[assembly: System.Reflection.AssemblyVersion("1.6.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.6.2.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.6.2")]
+[assembly: System.Reflection.AssemblyVersion("1.6.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.6.3.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.6.3")]
 
 namespace RadialWheel
 {
@@ -912,6 +912,48 @@ namespace RadialWheel
             }
         }
 
+        // Compare launch identities without changing the saved launch command.
+        // Unknown arguments (including profiles, URLs and app IDs) stay significant.
+        private static string LaunchKey(string target)
+        {
+            if (target == @"shell:appsfolder\msedge" ||
+                target == @"shell:appsfolder\microsoft.microsoftedge_8wekyb3d8bbwe!microsoftedge")
+                return "browser:edge";
+            int split=target.IndexOf('|');
+            string file=split<0 ? target : target.Substring(0,split);
+            string args=split<0 ? "" : target.Substring(split+1);
+            if (!file.EndsWith(@"\msedge.exe") ||
+                Regex.IsMatch(file,@"\\edge (beta|dev|sxs|canary)\\"))
+                return target;
+            if (!Regex.IsMatch(args,@"^(?:(?:--no-first-run|--no-default-browser-check|--start-maximized|--from-installer)(?:\s+|$))*$"))
+                return target;
+            return "browser:edge";
+        }
+
+        private static bool RepairDuplicates(WheelConfig config, Links links)
+        {
+            bool changed=false;
+            foreach(AppGroup group in config.Groups)
+            {
+                var seen=new HashSet<string>();
+                for(int i=0;i<group.Apps.Count;i++)
+                {
+                    AppItem item=group.Apps[i];
+                    string target=links.Target(item.Path);
+                    string identity=LaunchKey(target.Length==0 ? NormalizePath(item.Path) : target);
+                    if(identity.Length==0) continue;
+                    string label=Regex.Replace(NameKey(item.Name),@"\s*(?:\(\d+\)|- copy)$","").Trim();
+                    if(identity=="browser:edge" && (label=="microsoft edge" || label=="msedge"))
+                        label="edge";
+                    // Preserve intentionally different labels, even for the same command.
+                    if(seen.Add(identity+"\n"+label)) continue;
+                    group.Apps.RemoveAt(i--);
+                    changed=true;
+                }
+            }
+            return changed;
+        }
+
         private sealed class Discovery
         {
             private readonly WheelConfig config;
@@ -930,7 +972,7 @@ namespace RadialWheel
             {
                 taken.Add(NormalizePath(path));
                 string target = links.Target(path);
-                if (target.Length > 0) taken.Add(target);
+                if (target.Length > 0) taken.Add(LaunchKey(target));
                 string key = GamingKey(name, target);
                 if (key != null) taken.Add(key);
                 // A product shortcut may itself be named after the host client.
@@ -982,7 +1024,7 @@ namespace RadialWheel
                     IsJunk(name) ||
                     taken.Contains(NormalizePath(path))) return;
                 string target = links.Target(path);
-                if (target.Length == 0 || taken.Contains(target)) return;
+                if (target.Length == 0 || taken.Contains(LaunchKey(target))) return;
                 // Never add the launcher's own Start Menu entry to the wheel.
                 if (target.Equals(Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) ||
                     target.EndsWith(@"\kiki.exe", StringComparison.OrdinalIgnoreCase) ||
@@ -1045,6 +1087,7 @@ namespace RadialWheel
         {
             using (Links links = new Links())
             {
+                bool repaired = RepairDuplicates(config,links);
                 Discovery scan = new Discovery(config, links, catalog, removed);
                 if (config.Groups.Count == 0) scan.Offer("Settings", "ms-settings:", "Files & System");
                 foreach (Candidate candidate in catalog)
@@ -1071,7 +1114,7 @@ namespace RadialWheel
                 foreach (AppItem package in packages)
                     scan.Offer(package.Name, package.Path, null);
                 added = scan.Added;
-                return added.Count > 0;
+                return repaired || added.Count > 0;
             }
         }
 
@@ -3768,7 +3811,7 @@ namespace RadialWheel
                     form.SetGroups(config.Groups);
                     #if !DISCOVERY_TESTS
                     tray.ShowBalloonTip(4000, "Kiki updated",
-                        "Added " + DescribeAdded(added) + ".",
+                        added.Count==0 ? "Removed duplicate apps from your groups." : "Added " + DescribeAdded(added) + ".",
                         ToolTipIcon.Info);
 #endif
                 }

@@ -1,4 +1,4 @@
-# Kiki 1.6.2 for Windows
+# Kiki 1.6.3 for Windows
 
 This is an unsigned, per-user installer candidate. Target Windows 11 x64
 with .NET Framework 4.8.1, an interactive desktop, Windows Script Host

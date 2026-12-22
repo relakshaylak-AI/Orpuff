@@ -1,6 +1,6 @@
 # Local checks only. Does not run the release entry point or launch any configured app.
 [CmdletBinding()]
-param([string]$Version = '1.6.2')
+param([string]$Version = '1.6.3')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
