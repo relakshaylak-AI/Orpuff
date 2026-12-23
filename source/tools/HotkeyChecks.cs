@@ -1,4 +1,4 @@
-// Runs against the extracted assembly. No Program.Main, RegisterHotKey or registry calls.
+﻿// Runs against the extracted assembly. No Program.Main, RegisterHotKey or registry calls.
 using System;
 using System.IO;
 using System.Reflection;

@@ -1,10 +1,10 @@
 # Local checks only. Does not run the release entry point or launch any configured app.
 [CmdletBinding()]
-param([string]$Version = '2.0.6')
+param([string]$Version = '2.1.1')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
-$name = "Kiki-$Version-win-x64"
+$name = "Orpuff-$Version-win-x64"
 $zip = Join-Path $PSScriptRoot "dist\$name.zip"
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $source = Join-Path $PSScriptRoot 'RadialWheel.cs'
@@ -15,16 +15,16 @@ if ($expected -ne ((Get-FileHash -LiteralPath $zip).Hash + "  $name.zip")) { thr
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    $allowed = @("$name/Kiki.exe","$name/README.txt","$name/START-HERE.bat")
+    $allowed = @("$name/Orpuff.exe","$name/README.txt","$name/START-HERE.bat")
     $found = @($archive.Entries | ForEach-Object { $_.FullName })
     if ($found.Count -ne 3 -or (Compare-Object $allowed $found -CaseSensitive)) { throw 'Unexpected archive contents' }
 } finally { $archive.Dispose() }
 [IO.Compression.ZipFile]::ExtractToDirectory($zip,$work)
 $package = Join-Path $work $name
-$exe = Join-Path $package 'Kiki.exe'
+$exe = Join-Path $package 'Orpuff.exe'
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
 if ($info.FileVersion -ne "$Version.0" -or $info.ProductVersion -ne $Version -or
-    $info.CompanyName -ne 'Kiki' -or $info.OriginalFilename -ne 'Kiki.exe') { throw 'Unexpected metadata' }
+    $info.CompanyName -ne 'Orpuff' -or $info.OriginalFilename -ne 'Orpuff.exe') { throw 'Unexpected metadata' }
 foreach ($item in Get-ChildItem -LiteralPath $package -File) {
     $bytes = [IO.File]::ReadAllBytes($item.FullName)
     $pattern = '([a-z]:\\Users\\|[a-z]:\\Documents and Settings\\|RadialWheel_[^\s]+_SingleInstance|config-before-|DISCOVERY_TESTS|taskkill|IconsBuild)'
@@ -48,7 +48,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $package 'START-HERE.bat') -Destination $bat
     & $bat
     if ($LASTEXITCODE -ne 1) { throw 'Expected clean failure for missing executable' }
-    & $compiler @flags /target:winexe "/out:$probe\Kiki.exe" (Join-Path $PSScriptRoot 'tools\BatchProbe.cs')
+    & $compiler @flags /target:winexe "/out:$probe\Orpuff.exe" (Join-Path $PSScriptRoot 'tools\BatchProbe.cs')
     if ($LASTEXITCODE) { throw 'Build probe' }
     & $compiler @flags /target:exe "/out:$work\PortableChecks.exe" (Join-Path $PSScriptRoot 'tools\PortableChecks.cs')
     if ($LASTEXITCODE) { throw 'Build portable checks' }
@@ -65,9 +65,11 @@ try {
     '[assembly:System.Reflection.AssemblyTitle("Unfamiliar editor")] [assembly:System.Reflection.AssemblyProduct("PyCharm")] [assembly:System.Reflection.AssemblyCompany("JetBrains")] class Fixture { static void Main() {} }' | Set-Content -Encoding ASCII "$work\MetadataFixture.cs"
     & $compiler @flags /target:winexe "/out:$work\MetadataFixture.exe" "$work\MetadataFixture.cs"
     if ($LASTEXITCODE) { throw 'Compile metadata fixture' }
+    & node (Join-Path $PSScriptRoot 'payments\test.mjs') "$work\fixture.txt"
+    if ($LASTEXITCODE) { throw 'Payment tests failed' }
     foreach ($suite in @('ProfileChecks','DiscoveryTests','QuickAccessTests','BurstTests','IconTests')) {
         $file = if ($suite -eq 'ProfileChecks') { "tools\$suite.cs" } else { "$suite.cs" }
-        & $compiler @flags /target:exe /define:DISCOVERY_TESTS "/main:$suite" "/out:$work\$suite.exe" "/resource:$PSScriptRoot\AppCatalog.tsv,Kiki.AppCatalog.tsv" $source (Join-Path $PSScriptRoot 'QuickAccess.cs') (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'Appearance.cs') (Join-Path $PSScriptRoot $file)
+        & $compiler @flags /target:exe /define:DISCOVERY_TESTS "/main:$suite" "/out:$work\$suite.exe" "/resource:$PSScriptRoot\AppCatalog.tsv,Orpuff.AppCatalog.tsv" $source (Join-Path $PSScriptRoot 'QuickAccess.cs') (Join-Path $PSScriptRoot 'Pro.cs') (Join-Path $PSScriptRoot 'StartupLink.cs') (Join-Path $PSScriptRoot 'Appearance.cs') (Join-Path $PSScriptRoot $file)
         if ($LASTEXITCODE) { throw "Compile $suite" }
         & "$work\$suite.exe"
         if ($LASTEXITCODE) { throw "Failed $suite" }

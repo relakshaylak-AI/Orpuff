@@ -1,4 +1,4 @@
-#if DISCOVERY_TESTS
+﻿#if DISCOVERY_TESTS
 // Compile alongside RadialWheel.cs with /define:DISCOVERY_TESTS /main:DiscoveryTests.
 using System;
 using System.IO;
@@ -52,7 +52,7 @@ class DiscoveryTests : WheelForm
         for (int i=0; i<8; i++) c.EnsureGroup("Chat").Apps.Add(new AppItem("Chat " + i, Exe("chat"+i)));
         Link(user,"Google Chrome",browser);
         Link(user,"Radial Wheel",Exe("RadialWheel"));
-        Link(user,"Kiki",Exe("Kiki"));
+        Link(user,"Orpuff",Exe("Orpuff"));
         string obs = Exe("obsidian");
         Link(user,"Obsidian",obs);
         Link(common,"Other name",obs);

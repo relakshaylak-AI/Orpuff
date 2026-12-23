@@ -1,15 +1,19 @@
-# Kiki
+# Orpuff
 
-Kiki is a Windows tray launcher. Press a shortcut to open a wheel of
+Orpuff is a Windows tray launcher. Press a shortcut to open a wheel of
 app groups, then select an app with the mouse or keyboard. Choose the
 full-screen Galaxy Burst layout or a compact radial menu. Animations are
 optional.
 
-**2.0.6 is an unsigned release candidate.** The local test suite uses
+**2.1.1 is an unsigned release candidate.** The local test suite uses
 simulated profiles. Independent clean-PC testing is still pending.
 See [installation and removal](installer/INSTALL.md) for the per-user setup EXE.
 
 ## Build
+
+The default build has payments disabled. See [merchant setup](payments/README.md)
+for the optional ₹45 browser checkout. Node.js 24 is needed to run the payment
+tests and the separate checkout service. End users only need Windows.
 
 Use a Windows 11 x64 development machine with an interactive desktop,
 PowerShell, .NET Framework 4.8.1 and the Framework64 C# compiler at
@@ -21,17 +25,17 @@ to run reviewed local scripts.
 
 ```powershell
 .\Build-Release.ps1
-.\Test-Release.ps1 -Version 2.0.6
+.\Test-Release.ps1 -Version 2.1.1
 ```
 
-The first command generates the executable icon and window header from Kiki.png,
+The first command embeds Orpuff.ico and generates the window header from it,
 compiles the x64 Windows Forms application and writes a standalone installer, portable ZIP and
 SHA-256 sidecars to `dist/`. It refuses to overwrite an existing release.
 Keep previous artifacts elsewhere before rebuilding the same version.
 A rebuild can produce a different checksum. No external packages are fetched.
 
 To use the app, extract the ZIP into a separate folder and open
-`Kiki.exe`. The optional batch file starts an adjacent EXE and
+`Orpuff.exe`. The optional batch file starts an adjacent EXE and
 does not build from source. See [the portable guide](README.txt) for
 installation, controls, discovery, privacy, upgrade, rollback and removal.
 

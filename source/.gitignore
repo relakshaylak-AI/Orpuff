@@ -24,8 +24,14 @@
 !/installer/Setup.cs
 !/installer/LifecycleTests.cs
 !/installer/INSTALL.md
-!/Kiki.png
+!/Orpuff.png
 !/QuickAccess.cs
 !/AppCatalog.tsv
 !/QuickAccessTests.cs
 !/Appearance.cs
+!/Pro.cs
+!/payments/
+!/payments/server.mjs
+!/payments/test.mjs
+!/payments/README.md
+!/Orpuff.ico

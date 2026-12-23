@@ -1,4 +1,4 @@
-#if DISCOVERY_TESTS
+﻿#if DISCOVERY_TESTS
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -226,7 +226,7 @@ class QuickAccessTests
 
     [STAThread] static int Main()
     {
-        root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"KikiTest-"+Guid.NewGuid())).FullName;
+        root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"OrpuffTest-"+Guid.NewGuid())).FullName;
         try { Test();return 0; }
         catch(Exception e) {Console.WriteLine(e);return 1;}
         finally {Directory.Delete(root,true);}

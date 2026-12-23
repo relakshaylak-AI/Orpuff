@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,13 +11,13 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("Kiki")]
-[assembly: System.Reflection.AssemblyProduct("Kiki")]
+[assembly: System.Reflection.AssemblyTitle("Orpuff")]
+[assembly: System.Reflection.AssemblyProduct("Orpuff")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
-[assembly: System.Reflection.AssemblyCompany("Kiki")]
-[assembly: System.Reflection.AssemblyVersion("2.0.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.6.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.6")]
+[assembly: System.Reflection.AssemblyCompany("Orpuff")]
+[assembly: System.Reflection.AssemblyVersion("2.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.1.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.1")]
 
 namespace RadialWheel
 {
@@ -283,7 +283,7 @@ namespace RadialWheel
         {
             Directory.CreateDirectory(ConfigDirectory);
             StringBuilder text = new StringBuilder();
-            text.AppendLine("# Kiki settings");
+            text.AppendLine("# Orpuff settings");
             if(config.AdaptiveNames) text.AppendLine("AdaptiveNames=1");
             if(config.LightSettings) text.AppendLine("LightSettings=1");
             text.AppendLine("# Easier: right-click the tray icon and choose Settings.");
@@ -1684,7 +1684,7 @@ namespace RadialWheel
 
         public WheelForm()
         {
-            Text = "Kiki";
+            Text = "Orpuff";
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -1720,7 +1720,7 @@ namespace RadialWheel
                 if (!closing && settled)
                 {
                     if (IsGalaxyLayout && animations) galaxyTimer.Interval = 30;
-                    else if(animations) {
+                    else if(animations && Pro.Active) {
                         // The compact wheel can sleep between blinks.
                         galaxyTimer.Interval=Math.Max(15,(int)((nextBlink-skyClock.Elapsed.TotalSeconds)*1000));
                     }
@@ -2067,7 +2067,7 @@ namespace RadialWheel
             if (groups.Count == 0)
             {
                 MessageBox.Show("No apps are available yet. Right-click the tray icon and choose Discover Apps or Settings.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -2126,7 +2126,7 @@ namespace RadialWheel
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if(animations) {
+            if(animations && Pro.Active) {
                 cloudPointer=e.Location;
                 if(!IsGalaxyLayout) Invalidate();
             }
@@ -2354,7 +2354,7 @@ namespace RadialWheel
             {
                 MessageBox.Show("Could not open " + app.Name + ".\n\n" + ex.Message +
                     "\n\nRight-click the tray icon, choose Settings, and check its path.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
         }
@@ -2399,7 +2399,7 @@ namespace RadialWheel
         private double nextBlink;
         private double Blink(double now)
         {
-            if(!animations || now<nextBlink) return 0;
+            if(!Pro.Active || !animations || now<nextBlink) return 0;
             double t=now-nextBlink;
             if(t>=0.20) {
                 nextBlink=now+3.2+blinkRandom.NextDouble()*3.6;
@@ -2412,9 +2412,9 @@ namespace RadialWheel
         {
             float blink=(float)Blink(now);
             int index=currentGroup>=0 ? currentGroup : hovered<0 ? -1 : groupOffset+hovered;
-            Color target=index<0 ? Color.White : GroupColor(groups[index].Name);
+            Color target=!Pro.Active || index<0 ? Color.White : GroupColor(groups[index].Name);
             float dx=0,dy=0;
-            if(animations && cloudPointer.HasValue) {
+            if(Pro.Active && animations && cloudPointer.HasValue) {
                 dx=cloudPointer.Value.X-x;
                 dy=cloudPointer.Value.Y-y;
                 float divisor=(float)Math.Max(95,Math.Sqrt(dx*dx+dy*dy));
@@ -3141,7 +3141,7 @@ namespace RadialWheel
             }
             else if (currentGroup < 0)
             {
-                title = "Kiki";
+                title = "Orpuff";
                 subtitle = hotkeyText;
             }
             else if (hovered >= 0)
@@ -3338,7 +3338,7 @@ namespace RadialWheel
             this.saveConfig = saveConfig;
             pendingHotkey = config.Hotkey;
 
-            Text = "Kiki Settings";
+            Text = "Orpuff Settings";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
@@ -3350,13 +3350,13 @@ namespace RadialWheel
             KeyPreview = true;
 
             Icon = RadialContext.CreateTrayIcon();
-            using (var stream = typeof(SettingsForm).Assembly.GetManifestResourceStream("Kiki.Header.png"))
+            using (var stream = typeof(SettingsForm).Assembly.GetManifestResourceStream("Orpuff.Header.png"))
             {
                 if (stream != null)
                 using (var image = Image.FromStream(stream))
                 {
                     var logo = new PictureBox { Image = new Bitmap(image), SizeMode = PictureBoxSizeMode.Zoom,
-                        AccessibleName = "Kiki", Bounds = new Rectangle(20, 5, 78, 41) };
+                        AccessibleName = "Orpuff", Bounds = new Rectangle(20, 5, 123, 41) };
                     logo.Disposed += delegate { logo.Image.Dispose(); };
                     Controls.Add(logo);
                 }
@@ -3366,7 +3366,7 @@ namespace RadialWheel
             BuildGroupsSection();
 
             startupCheck = new CheckBox();
-            startupCheck.Text = "Start Kiki with Windows";
+            startupCheck.Text = "Start Orpuff with Windows";
             startupCheck.Checked = startupEnabled;
             startupCheck.SetBounds(20, 486, 320, 24);
             Controls.Add(startupCheck);
@@ -3429,6 +3429,9 @@ namespace RadialWheel
             Controls.Add(MakeButton("Cancel", 648, 552, 80,
                 delegate { Close(); }));
 
+            var upgrade=MakeButton(Pro.Active?"Orpuff Pro":"Upgrade to Pro",439,9,148,delegate {Pro.Open(this);});
+            upgrade.Click+=delegate {if(Pro.Active) upgrade.Text="Orpuff Pro";};
+            Controls.Add(upgrade);
             Appearance.Attach(this,this,new Rectangle(598,9,122,33),save,config.LightSettings,
                 delegate(bool light) {config.LightSettings=light;});
             RefreshGroups(0);
@@ -3721,7 +3724,7 @@ namespace RadialWheel
             if (config.FindGroup(name) != null)
             {
                 MessageBox.Show(this, "That group already exists.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             config.Groups.Add(new AppGroup(name));
@@ -3739,7 +3742,7 @@ namespace RadialWheel
             if (existing != null && existing != group)
             {
                 MessageBox.Show(this, "That group already exists.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             group.Name = name;
@@ -3755,7 +3758,7 @@ namespace RadialWheel
                 DialogResult answer = MessageBox.Show(this,
                     "Remove \"" + group.Name + "\" and its " + group.Apps.Count +
                     " app(s) from the wheel? The apps themselves are not deleted.",
-                    "Kiki", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    "Orpuff", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != DialogResult.Yes) return;
             }
             int index = groupList.SelectedIndex;
@@ -3769,7 +3772,7 @@ namespace RadialWheel
             if (group == null)
             {
                 MessageBox.Show(this, "Add or select a group first.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             using (OpenFileDialog dialog = new OpenFileDialog())
@@ -3836,7 +3839,7 @@ namespace RadialWheel
             if (config.TotalApps == 0 && config.Groups.Count>0)
             {
                 MessageBox.Show(this, "Add at least one app before saving.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshGroups(0);
                 return;
             }
@@ -3847,7 +3850,7 @@ namespace RadialWheel
                     "\"" + DisplayHotkey(pendingHotkey) + "\" on its own will open " +
                     "the wheel everywhere, so that key will stop working normally " +
                     "in other apps.\n\nUse it anyway?",
-                    "Kiki", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (answer != DialogResult.Yes) return;
             }
 
@@ -3855,7 +3858,7 @@ namespace RadialWheel
             if (error != null)
             {
                 MessageBox.Show(this, error + "\n\nPick a different key and Save again.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 statusLabel.Text = "That key is taken. Choose another one.";
                 return;
             }
@@ -3875,7 +3878,7 @@ namespace RadialWheel
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Could not save settings.\n\n" + ex.Message,
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             Close();
@@ -3897,6 +3900,7 @@ namespace RadialWheel
 
         public RadialContext()
         {
+            Pro.Load();
             bool created;
             config = ConfigManager.LoadOrCreate(out created);
 
@@ -3928,7 +3932,7 @@ namespace RadialWheel
 
             tray = new NotifyIcon();
             tray.Icon = CreateTrayIcon();
-            tray.Text = "Kiki - " + config.Hotkey;
+            tray.Text = "Orpuff - " + config.Hotkey;
             #if !DISCOVERY_TESTS
             tray.Visible = true;
 #endif
@@ -3955,7 +3959,7 @@ namespace RadialWheel
             if (!form.TryRegisterHotkey(config.Hotkey, out error))
             {
                 MessageBox.Show(error + "\n\nChoose a different opening key in Settings.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 form.BeginInvoke(new Action(delegate { OpenSettings(); }));
             }
             else if (!config.HotkeyChosen)
@@ -3964,14 +3968,14 @@ namespace RadialWheel
             }
             else if (addedOnStartup.Count > 0)
             {
-                tray.ShowBalloonTip(4000, "Kiki updated",
+                tray.ShowBalloonTip(4000, "Orpuff updated",
                     "Added " + DescribeAdded(addedOnStartup) +
                     ". Press " + config.Hotkey + " to open your wheel.",
                     ToolTipIcon.Info);
             }
             else
             {
-                tray.ShowBalloonTip(3500, "Kiki is running",
+                tray.ShowBalloonTip(3500, "Orpuff is running",
                     "Press " + config.Hotkey + " anywhere to open your app wheel.",
                     ToolTipIcon.Info);
             }
@@ -3981,7 +3985,7 @@ namespace RadialWheel
         private ContextMenuStrip BuildMenu()
         {
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add(new ToolStripMenuItem("Kiki " + Application.ProductVersion)
+            menu.Items.Add(new ToolStripMenuItem("Orpuff " + Application.ProductVersion)
                 { Enabled = false });
             menu.Items.Add(new ToolStripSeparator());
 
@@ -3993,6 +3997,7 @@ namespace RadialWheel
                 "Settings (key && groups)...");
             settings.Click += delegate { OpenSettings(); };
             menu.Items.Add(settings);
+            menu.Items.Add("Orpuff Pro...",null,delegate { Pro.Open(settingsForm!=null && !settingsForm.IsDisposed ? settingsForm : null); });
             menu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem rescan = new ToolStripMenuItem("Rescan for new apps");
@@ -4034,7 +4039,7 @@ namespace RadialWheel
         {
             if(reviewing) return;
             if(settingsForm!=null && !settingsForm.IsDisposed) {
-                MessageBox.Show("Close Settings before reviewing your groups.","Kiki");
+                MessageBox.Show("Close Settings before reviewing your groups.","Orpuff");
                 return;
             }
             reviewing=true;
@@ -4042,16 +4047,16 @@ namespace RadialWheel
                 var updated=config.Clone();
                 var choices=ConfigManager.Review(updated);
                 if(choices.Count==0) {
-                    MessageBox.Show("No changes suggested for the standard groups.","Kiki");
+                    MessageBox.Show("No changes suggested for the standard groups.","Orpuff");
                     return;
                 }
-                using(var dialog=new Form {Text="Kiki · Review app groups",ClientSize=new Size(660,480),
+                using(var dialog=new Form {Text="Orpuff · Review app groups",ClientSize=new Size(660,480),
                     StartPosition=FormStartPosition.CenterScreen,Font=Appearance.Type(10),MinimizeBox=false,
                     MinimumSize=new Size(600,400)}) {
                     var list=new CheckedListBox {CheckOnClick=true,HorizontalScrollbar=true,
                         Bounds=new Rectangle(18,78,624,308),Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right};
                     foreach(var change in choices) list.Items.Add(change,change.Destination!=null);
-                    var info=new Label { Text="Review the suggested moves. Check any extra apps you want to hide.\nNothing is uninstalled. Custom groups are skipped. Kiki saves a backup first.",
+                    var info=new Label { Text="Review the suggested moves. Check any extra apps you want to hide.\nNothing is uninstalled. Custom groups are skipped. Orpuff saves a backup first.",
                         Bounds=new Rectangle(18,14,624,60),Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right };
                     var hide=new CheckBox { Text="Select all suggested hides",Bounds=new Rectangle(18,390,350,30),
                         Anchor=AnchorStyles.Bottom|AnchorStyles.Left };
@@ -4074,9 +4079,9 @@ namespace RadialWheel
                     ConfigManager.RecordRemovedApps(config,updated);
                     config=updated;
                     RefreshWheel(true);
-                    tray.ShowBalloonTip(3000,"Kiki","Updated your groups. Backup saved beside config.txt.",ToolTipIcon.Info);
+                    tray.ShowBalloonTip(3000,"Orpuff","Updated your groups. Backup saved beside config.txt.",ToolTipIcon.Info);
                 }
-            } catch(Exception ex) { MessageBox.Show(ex.Message,"Kiki",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+            } catch(Exception ex) { MessageBox.Show(ex.Message,"Orpuff",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
             finally { reviewing=false; }
         }
 
@@ -4108,10 +4113,10 @@ namespace RadialWheel
                     form.SetLayout(config.Layout);
                     form.SetAnimations(config.Animations);
                     RefreshWheel(true);
-                    tray.Text = "Kiki - " + config.Hotkey;
+                    tray.Text = "Orpuff - " + config.Hotkey;
                     SetStartupEnabled(startWithWindows, false);
                     SetupWatchers();
-                    tray.ShowBalloonTip(3000, "Kiki saved",
+                    tray.ShowBalloonTip(3000, "Orpuff saved",
                         "Press " + config.Hotkey + " to open your wheel.",
                         ToolTipIcon.Info);
                     if (config.AutoUpdate) pendingRescan = true;
@@ -4149,7 +4154,7 @@ namespace RadialWheel
                 pendingRescan = true;
                 if (manual)
                 {
-                    tray.ShowBalloonTip(2500, "Kiki",
+                    tray.ShowBalloonTip(2500, "Orpuff",
                         "Close Settings first, then rescan.",
                         ToolTipIcon.Info);
                 }
@@ -4168,14 +4173,14 @@ namespace RadialWheel
                     config = updated;
                     RefreshWheel(true);
                     #if !DISCOVERY_TESTS
-                    tray.ShowBalloonTip(4000, "Kiki updated",
+                    tray.ShowBalloonTip(4000, "Orpuff updated",
                         added.Count==0 ? "Removed duplicate apps from your groups." : "Added " + DescribeAdded(added) + ".",
                         ToolTipIcon.Info);
 #endif
                 }
                 else if (manual)
                 {
-                    tray.ShowBalloonTip(2500, "Kiki",
+                    tray.ShowBalloonTip(2500, "Orpuff",
                         "No new apps found. Your wheel is up to date.",
                         ToolTipIcon.Info);
                 }
@@ -4185,7 +4190,7 @@ namespace RadialWheel
                 if (manual)
                 {
                     MessageBox.Show("Could not scan for new apps.\n\n" + ex.Message,
-                        "Kiki", MessageBoxButtons.OK,
+                        "Orpuff", MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
                 }
             }
@@ -4257,7 +4262,7 @@ namespace RadialWheel
             catch (Exception ex)
             {
                 MessageBox.Show("Could not open the config file.\n\n" + ex.Message,
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -4268,7 +4273,7 @@ namespace RadialWheel
             if (!form.TryRegisterHotkey(loaded.Hotkey, out error))
             {
                 MessageBox.Show(error + "\n\nKeeping the previous hotkey.",
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 loaded.Hotkey = config.Hotkey;
             }
             config = loaded;
@@ -4276,8 +4281,8 @@ namespace RadialWheel
             form.SetLayout(config.Layout);
             form.SetAnimations(config.Animations);
             RefreshWheel(true);
-            tray.Text = "Kiki - " + config.Hotkey;
-            tray.ShowBalloonTip(2500, "Kiki reloaded",
+            tray.Text = "Orpuff - " + config.Hotkey;
+            tray.ShowBalloonTip(2500, "Orpuff reloaded",
                 config.Groups.Count + " groups, " + config.TotalApps +
                 " apps. Press " + config.Hotkey + " to open.",
                 ToolTipIcon.Info);
@@ -4322,7 +4327,7 @@ namespace RadialWheel
                 }
                 if (notify)
                 {
-                    tray.ShowBalloonTip(2000, "Kiki",
+                    tray.ShowBalloonTip(2000, "Orpuff",
                         enabled
                             ? "It will now start with Windows."
                             : "It will no longer start with Windows.",
@@ -4332,7 +4337,7 @@ namespace RadialWheel
             catch (Exception ex)
             {
                 MessageBox.Show("Could not change the startup setting.\n\n" + ex.Message,
-                    "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -4372,7 +4377,7 @@ namespace RadialWheel
             {
                 int session = self.SessionId;
                 DateTime started = self.StartTime;
-                foreach (string processName in new[]{"Kiki","RadialWheel"})
+                foreach (string processName in new[]{"Orpuff","Kiki","RadialWheel"})
                 foreach (Process other in Process.GetProcessesByName(processName))
                 {
                     using (other)
@@ -4402,9 +4407,9 @@ namespace RadialWheel
             {
                 if (!createdNew || EarlierCopyRunning())
                 {
-                    MessageBox.Show("Another copy of Kiki may already be running.\n\n" +
+                    MessageBox.Show("Another copy of Orpuff may already be running.\n\n" +
                         "Use the tray icon to open the wheel, or choose Exit there before switching versions.",
-                        "Kiki", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        "Orpuff", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 

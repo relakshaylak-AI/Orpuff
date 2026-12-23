@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.ComponentModel;
@@ -7,20 +7,20 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly:AssemblyTitle("Kiki Setup")]
-[assembly:AssemblyProduct("Kiki Setup")]
-[assembly:AssemblyCompany("Kiki")]
-[assembly:AssemblyVersion("2.0.6.0")]
-[assembly:AssemblyInformationalVersion("2.0.6")]
+[assembly:AssemblyTitle("Orpuff Setup")]
+[assembly:AssemblyProduct("Orpuff Setup")]
+[assembly:AssemblyCompany("Orpuff")]
+[assembly:AssemblyVersion("2.1.1.0")]
+[assembly:AssemblyInformationalVersion("2.1.1")]
 
 namespace RadialWheel
 {
     internal static class Setup
     {
-        const string Caption = "Kiki Setup 2.0.6";
+        const string Caption = "Orpuff Setup 2.1.1";
         static bool Running()
         {
-            foreach (string name in new[]{"Kiki","RadialWheel"}) {
+            foreach (string name in new[]{"Orpuff","Kiki","RadialWheel"}) {
             var copies = Process.GetProcessesByName(name);
             foreach (var p in copies) p.Dispose();
             if (copies.Length != 0) return true;
@@ -35,7 +35,7 @@ namespace RadialWheel
                 string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
                 if (local.Length == 0 || !Directory.Exists(programs)) throw new IOException("User profile is unavailable.");
-                string folder = Path.Combine(local,@"Programs\Kiki");
+                string folder = Path.Combine(local,@"Programs\Orpuff");
                 var reg = new WindowsRegistration();
                 var engine = new Installation(folder,programs,reg,Running,
                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
@@ -46,7 +46,7 @@ namespace RadialWheel
                 if (Path.GetFullPath(Path.GetDirectoryName(self)).Equals(folder,StringComparison.OrdinalIgnoreCase)) {
                     if (!remove) throw new IOException("Run the original setup package from outside the installation folder.");
                     // Release the installed Setup.exe before removing it.
-                    string worker = Path.Combine(Path.GetTempPath(),"Kiki-Remove-"+Guid.NewGuid()+".exe");
+                    string worker = Path.Combine(Path.GetTempPath(),"Orpuff-Remove-"+Guid.NewGuid()+".exe");
                     File.Copy(self,worker);
                     Process.Start(new ProcessStartInfo(worker,"/uninstall") {
                         WorkingDirectory = Path.GetTempPath(), UseShellExecute = false
@@ -58,7 +58,7 @@ namespace RadialWheel
                 using (var wizard = new Wizard(folder,remove,reg.Read()!=null,engine,delegate(bool? startup) {
                     bool created;
                     using (var guard = new Mutex(false,@"Local\RadialWheel.SingleInstance",out created)) {
-                        if (!created) throw new IOException("Exit Kiki or Radial Wheel from the tray and close other setup windows first.");
+                        if (!created) throw new IOException("Exit any running launcher from the tray and close other setup windows first.");
                         engine.Apply(remove,startup,self);
                     }
                 })) return wizard.ShowDialog() == DialogResult.OK ? 0 : 1;
@@ -94,7 +94,7 @@ namespace RadialWheel
             foreign=engine.Foreign;
             enabled=engine.Enabled;
             verb=remove ? "Uninstall" : upgrade ? "Update or repair" : "Install";
-            Text="Kiki Setup";
+            Text="Orpuff Setup";
             Icon=Icon.ExtractAssociatedIcon(typeof(Wizard).Assembly.Location);
             StartPosition=FormStartPosition.CenterScreen;
             FormBorderStyle=FormBorderStyle.FixedDialog;
@@ -106,14 +106,14 @@ namespace RadialWheel
             AutoScaleDimensions=new SizeF(96,96);
             ClientSize=new Size(620,502);
             var banner=new Panel { BackColor=Color.FromArgb(244,242,255),Height=86,Dock=DockStyle.Top };
-            using(var stream=typeof(Wizard).Assembly.GetManifestResourceStream("Kiki.Header.png"))
+            using(var stream=typeof(Wizard).Assembly.GetManifestResourceStream("Orpuff.Header.png"))
             using(var image=Image.FromStream(stream)) {
                 var logo=new PictureBox { Image=new Bitmap(image),SizeMode=PictureBoxSizeMode.Zoom,
-                    AccessibleName="Kiki",Bounds=new Rectangle(29,10,126,66) };
+                    AccessibleName="Orpuff",Bounds=new Rectangle(29,10,198,66) };
                 logo.Disposed+=delegate { logo.Image.Dispose(); };
                 banner.Controls.Add(logo);
             }
-            banner.Controls.Add(new Label {Text="WINDOWS    /    2.0.6",ForeColor=Color.FromArgb(40,30,100),
+            banner.Controls.Add(new Label {Text="WINDOWS    /    2.1.1",ForeColor=Color.FromArgb(40,30,100),
                 TextAlign=ContentAlignment.MiddleRight,Bounds=new Rectangle(224,21,224,44)});
             Controls.Add(banner);
             title.Font=Appearance.Type(17,FontStyle.Bold);
@@ -127,7 +127,7 @@ namespace RadialWheel
             browse.Enabled=!destination.ReadOnly;
             browse.Click+=delegate {
                 using(var picker=new FolderBrowserDialog()) {
-                    picker.Description="Choose an empty Kiki folder or a parent folder. Setup adds Kiki under a non-empty folder.";
+                    picker.Description="Choose an empty Orpuff folder or a parent folder. Setup adds Orpuff under a non-empty folder.";
                     if(Directory.Exists(destination.Text)) picker.SelectedPath=destination.Text;
                     if(pickFolder==null && picker.ShowDialog(this)!=DialogResult.OK) return;
                     try {
@@ -135,8 +135,8 @@ namespace RadialWheel
                         if(String.IsNullOrEmpty(chosen)) return;
                         if(String.Equals(chosen,folder,StringComparison.OrdinalIgnoreCase)) { destination.Text=folder; return; }
                         if(chosen==Path.GetPathRoot(chosen) ||
-                            (!String.Equals(Path.GetFileName(chosen),"Kiki",StringComparison.OrdinalIgnoreCase) &&
-                            Directory.GetFileSystemEntries(chosen).Length>0)) chosen=Path.Combine(chosen,"Kiki");
+                            (!String.Equals(Path.GetFileName(chosen),"Orpuff",StringComparison.OrdinalIgnoreCase) &&
+                            Directory.GetFileSystemEntries(chosen).Length>0)) chosen=Path.Combine(chosen,"Orpuff");
                         destination.Text=chosen;
                     } catch(Exception error) { MessageBox.Show(this,error.Message,Text); }
                 }
@@ -148,7 +148,7 @@ namespace RadialWheel
             shortcut.Checked=engine.DesktopSelected;
             if(!shortcut.Enabled) shortcut.Text+=" (unavailable or already exists)";
             startup.SetBounds(32,314,555,32);
-            startup.Text="Start Kiki when I sign in to Windows";
+            startup.Text="Start Orpuff when I sign in to Windows";
             startup.Checked=enabled;
             startup.Enabled=!foreign;
             note.SetBounds(31,357,555,60);
@@ -216,26 +216,26 @@ namespace RadialWheel
             next.Enabled=step!=2;
             next.Text=step==0 ? "Next" : step==3 ? "Finish" : verb;
             if(step==0) {
-                title.Text=remove ? "Remove Kiki" : "Welcome to Kiki";
-                body.Text=remove ? "This wizard removes Kiki and its Start Menu shortcut for your Windows account." :
-                    "Keep your apps one shortcut away. Setup adds Kiki to your Start Menu for this Windows account only.";
-                note.Text="Exit Kiki or Radial Wheel from the tray before continuing. Both versions share your groups, shortcuts and preferences.";
+                title.Text=remove ? "Remove Orpuff" : "Welcome to Orpuff";
+                body.Text=remove ? "This wizard removes Orpuff and its Start Menu shortcut for your Windows account." :
+                    "Keep your apps one shortcut away. Setup adds Orpuff to your Start Menu for this Windows account only.";
+                note.Text="Exit any running launcher from the tray before continuing. Your groups, shortcuts and preferences will be kept.";
             } else if(step==1) {
-                title.Text=verb+" Kiki";
+                title.Text=verb+" Orpuff";
                 body.Text=remove ? "Remove installed files from" + Environment.NewLine + folder :
-                    verb=="Update or repair" ? "Keep this folder or browse to move Kiki" : "Choose a new or empty installation folder";
+                    verb=="Update or repair" ? "Keep this folder or browse to move Orpuff" : "Choose a new or empty installation folder";
                 RefreshSpace();
                 note.Text=remove ? "Your groups, preferences and personal files will stay on this PC." :
                     foreign ? "Another copy manages sign-in. Its startup entry will stay unchanged." :
-                    "You can change this option later in Kiki settings.";
+                    "You can change this option later in Orpuff settings.";
             } else if(step==2) {
-                title.Text=remove ? "Removing Kiki..." : "Setting up Kiki...";
+                title.Text=remove ? "Removing Orpuff..." : "Setting up Orpuff...";
                 body.Text="Updating files and the Start Menu shortcut.";
                 note.Text="";
             } else {
-                title.Text=remove ? "Kiki was removed" : "Kiki is ready";
+                title.Text=remove ? "Orpuff was removed" : "Orpuff is ready";
                 body.Text=remove ? "Your personal settings have been kept." :
-                    "Open Kiki from the Start Menu. Use your saved keyboard shortcut or choose one on first launch.";
+                    "Open Orpuff from the Start Menu. Use your saved keyboard shortcut or choose one on first launch.";
                 note.Text="Select Finish to close setup.";
             }
             if(next.Enabled) next.Focus();

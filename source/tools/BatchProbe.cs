@@ -1,4 +1,4 @@
-// Stand-in for the optional batch file test. Never starts the actual launcher.
+﻿// Stand-in for the optional batch file test. Never starts the actual launcher.
 using System;
 using System.IO;
 using System.Threading;

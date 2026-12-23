@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orpuff — A shortcut to your Windows apps</title><meta name="description" content="Launch your Windows apps from a customizable wheel. Compare Orpuff Free and the ₹45 Orpuff Pro upgrade.">
+<link rel="icon" href="Orpuff.ico"><link rel="stylesheet" href="style.css"></head>
+<body><header><a href="#" aria-label="Orpuff home"><img src="orpuff.png" width="138" height="46" alt="Orpuff"></a><nav><a href="#how">How it works</a><a href="#plans">Pricing</a><a href="#support">Support</a></nav></header>
+<main><section class="hero"><div><div class="tag"><i></i>Windows 11 · 64-bit</div>
+<h1>Your apps,<br>one shortcut<br><em>away.</em></h1>
+<p>Open a wheel of your favorite apps, pick a group and launch what you need. Orpuff organizes everything right on your PC.</p>
+<a class="button" href="#plans">Compare Free and Pro <span>↓</span></a></div>
+<figure><div class="frame"><div class="bar"><b></b><b></b><b></b><small>Galaxy Burst</small></div><img id="demo" src="still.png" width="800" height="450" alt="A wheel of app groups surrounds Orpuff’s smiling cloud."></div>
+<figcaption>Pro preview · Sample apps <button id="play" hidden>Play demo</button></figcaption></figure></section>
+<section id="how"><h2>From shortcut to app</h2>
+<div class="steps"><article><strong>01</strong><h3>Pick your shortcut</h3><p>Choose a key combination like <kbd>Alt</kbd> + <kbd>Q</kbd> when you set up Orpuff.</p></article>
+<article><strong>02</strong><h3>Make it yours</h3><p>Orpuff finds apps locally. Choose your interests, rearrange groups and add the shortcuts you use most.</p></article>
+<article><strong>03</strong><h3>Open the wheel</h3><p>Use your mouse or arrow keys to select an app. Press Enter to launch it or Esc to go back.</p></article></div></section>
+<section id="plans"><h2>One launcher, two editions</h2><div class="plans">
+<article><h3>Orpuff Free</h3><div class="price">₹0</div><p>For everyday quick access.</p><ul><li>Offline app discovery and grouping</li><li>Custom shortcuts, themes and layouts</li><li>Floating icons and a smiling cloud</li></ul></article>
+<article class="pro"><h3><span>✦</span> Orpuff Pro</h3><div class="price">₹45 <small>INR · one time</small></div><p>Everything in Free, plus an interactive cloud.</p><ul><li>Follows your pointer and blinks</li><li>Changes color with each group</li><li>Works offline after activation</li></ul></article></div>
+<p class="notice">Orpuff 2.1.1 is in preview. Public downloads and Pro purchases are currently unavailable. No payments are being accepted.</p></section>
+<section id="support"><h2>Support &amp; policies</h2>
+<details id="contact" open><summary>Contact and support</summary><p id="seller">Business name &mdash; <strong>Orpuff</strong></p><p id="support-email">Our support email will be available before sales open.</p><p>For help with a purchase, include the payment reference and a description of the issue. Keep passwords, OTPs and license files private.</p></details>
+<details id="delivery"><summary>Digital delivery and activation</summary><p>Once sales open, pay through Razorpay in your browser and download OrpuffPro.orpuff after payment confirmation. Open Orpuff Pro in the tray menu and select “Activate with a license file”. Save a private backup for reinstalls. No physical item is shipped.</p><p>If you were charged and missed the download, use “Retrieve license” in the same browser within 24 hours. Contact support if you still need help. Avoid paying twice.</p></details>
+<details id="refunds"><summary>Cancellations and refunds</summary><p id="policy">You can leave checkout before completing payment. Once paid, requests concerning duplicate charges, failed license delivery or activation problems are reviewed individually. Contact support with your payment reference and a short description. We will check the payment and delivery status and reply with the outcome.</p></details>
+<details id="privacy"><summary>Privacy</summary><p>Orpuff stores your app groups, paths, settings and any imported license in your Windows user profile. App discovery runs locally. This page uses no advertising or analytics scripts.</p><p>Once checkout opens, Razorpay will process payment details. The payment service uses a browser cookie for up to 24 hours to retrieve your order and verify payment. The license contains a signed order reference. The launcher can verify it without contacting a server.</p></details>
+<details id="terms"><summary>Terms of use</summary><p>Orpuff is a Windows desktop launcher. Check compatibility with Windows 11 x64 before installing. The Pro upgrade covers the interactive cloud in Orpuff 2.1 for a one-time payment. No subscription renews. Keep your license private and back up your settings before updating.</p></details></section>
+</main><footer>Orpuff for Windows <a href="#">Back to top ↑</a></footer>
+<script>
+const demo=document.querySelector('#demo'),btn=document.querySelector('#play');
+function play(on){demo.src=on?'demo.gif':'still.png';btn.textContent=on?'Stop demo':'Play demo';btn.setAttribute('aria-pressed',String(on))}
+btn.hidden=false;btn.onclick=()=>play(btn.getAttribute('aria-pressed')!=='true');play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+function expand(){const el=document.getElementById(location.hash.slice(1));if(el?.tagName==='DETAILS')el.open=true}
+expand();addEventListener('hashchange',expand);
+</script></body></html>

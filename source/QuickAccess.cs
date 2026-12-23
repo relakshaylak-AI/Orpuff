@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -37,7 +37,7 @@ namespace RadialWheel
             try { stamp+=File.GetLastWriteTimeUtc(file).Ticks; } catch(IOException) {}
             if(stamp==catalogStamp && Products!=null) return;
             var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-            using(var input=new StreamReader(typeof(ConfigManager).Assembly.GetManifestResourceStream("Kiki.AppCatalog.tsv")))
+            using(var input=new StreamReader(typeof(ConfigManager).Assembly.GetManifestResourceStream("Orpuff.AppCatalog.tsv")))
                 ReadCatalog(input,result);
             try {
                 if(File.Exists(file) && new FileInfo(file).Length<=262144)
@@ -215,7 +215,7 @@ namespace RadialWheel
             return rank<GroupOrder.Length ? GroupOrder[rank] : name;
         }
         private static readonly Regex Maintenance = new Regex(
-            @"\b(?:iscsi\w*|icsci\w*|odbc\w*|administrative tools|component services|computer management|system configuration|disk cleanup|disk management|task scheduler|event viewer|performance monitor|resource monitor|registry editor|windows memory diagnostic|windows defender firewall|defragment and optimize drives|character map|steps recorder|windows backup|windows security|windows tools|dfrgui|msconfig|comexp|perfmon|secpol|eventvwr|charmap|psr|mmc|regedit|radial wheel|kiki)\b",
+            @"\b(?:iscsi\w*|icsci\w*|odbc\w*|administrative tools|component services|computer management|system configuration|disk cleanup|disk management|task scheduler|event viewer|performance monitor|resource monitor|registry editor|windows memory diagnostic|windows defender firewall|defragment and optimize drives|character map|steps recorder|windows backup|windows security|windows tools|dfrgui|msconfig|comexp|perfmon|secpol|eventvwr|charmap|psr|mmc|regedit|radial wheel|kiki|orpuff)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static bool MaintenanceTool(string name,string target)
         {
@@ -263,7 +263,7 @@ namespace RadialWheel
                 if(target.Length==0 || taken.Contains(LaunchKey(target))) return;
                 string[] parts=target.Split(new[]{'|'},2);
                 string file=parts[0], args=parts.Length>1 ? parts[1] : "";
-                if(!Interactive(name,file,args) || file.EndsWith(@"\kiki.exe") || file.EndsWith(@"\radialwheel.exe")) return;
+                if(!Interactive(name,file,args) || file.EndsWith(@"\kiki.exe") || file.EndsWith(@"\orpuff.exe") || file.EndsWith(@"\radialwheel.exe")) return;
                 bool package=file.StartsWith(@"shell:appsfolder\");
                 string game=GamingKey(name,target);
                 if(game!=null && game.StartsWith("game:steam:") && !SteamInstalled(game)) return;
@@ -491,7 +491,7 @@ namespace RadialWheel
     {
         static Form Window(string title,int width,int height)
         {
-            return new Form { Text="Kiki  /  "+title, Font=Appearance.Type(10),
+            return new Form { Text="Orpuff  /  "+title, Font=Appearance.Type(10),
                 BackColor=Color.FromArgb(248,248,254),ForeColor=Color.FromArgb(34,30,69),
                 ClientSize=new Size(width,height),StartPosition=FormStartPosition.CenterScreen,
                 FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false };
@@ -526,7 +526,7 @@ namespace RadialWheel
                 var title=new Label {Text=first ? "What do you want close at hand?" : "Quick access interests",
                     Font=Appearance.Type(17,FontStyle.Bold),Bounds=new Rectangle(22,18,515,46)};
                 var note=new Label {Bounds=new Rectangle(25,72,504,60),
-                    Text="Choose groups for automatic additions. Kiki fills one page per group. Use Discover Apps for more. Saved apps stay where you put them."};
+                    Text="Choose groups for automatic additions. Orpuff fills one page per group. Use Discover Apps for more. Saved apps stay where you put them."};
                 var boxes=new List<CheckBox>();
                 int i=0;
                 foreach(string interest in ConfigManager.Interests) {
@@ -620,7 +620,7 @@ namespace RadialWheel
         private void RunQuickDialog(bool interests)
         {
             if(reviewing || (settingsForm!=null && !settingsForm.IsDisposed)) {
-                MessageBox.Show("Close the other Kiki window first.","Kiki"); return;
+                MessageBox.Show("Close the other Orpuff window first.","Orpuff"); return;
             }
             reviewing=true;
             try {
@@ -642,7 +642,7 @@ namespace RadialWheel
                 ConfigManager.RecordRemovedApps(config,draft);
                 config=draft;
                 RefreshWheel(true);
-            } catch(Exception ex) { MessageBox.Show(ex.Message,"Kiki",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+            } catch(Exception ex) { MessageBox.Show(ex.Message,"Orpuff",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
             finally {reviewing=false;}
         }
     }

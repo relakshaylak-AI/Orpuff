@@ -1,5 +1,13 @@
-KIKI 2.0.6
+ORPUFF 2.1.1
 Portable edition for Windows x64  |  Unsigned release candidate
+
+Orpuff Free includes discovery, groups, shortcuts, themes and floating icons.
+Orpuff Pro adds the interactive cloud for a single INR 45 payment.
+In merchant-enabled builds, open Orpuff Pro in the tray menu to pay through
+Razorpay in your browser. Download OrpuffPro.orpuff and import it in that window.
+Keep a private backup. A valid license works offline without a subscription.
+If charged without a download, use Retrieve license in the same browser
+within 24 hours. Avoid paying twice. The unconfigured preview cannot charge you.
 
 This is a local evaluation build. Independent clean-PC validation is pending.
 No installer, administrator setup, compiler or Python is required to run it.
@@ -25,17 +33,17 @@ FIRST RUN
    but does not authenticate a publisher.
 2. Extract the whole ZIP to a new, stable per-user folder outside the ZIP.
    Keep it separate from older versions. Do not run from a temporary preview.
-3. Double-click Kiki.exe. START-HERE.bat is an optional shortcut.
+3. Double-click Orpuff.exe. START-HERE.bat is an optional shortcut.
    It starts the adjacent executable and does not install or compile anything.
    If an older copy is running, use its tray menu to exit it first.
 4. On a new profile, select your interests or choose Manual setup for no
-   automatic additions. Kiki opens Settings so you can choose
+   automatic additions. Orpuff opens Settings so you can choose
    the opening key. Ctrl+Alt+Space is the initial suggestion. Use an unused
    combination, then Save. A plain letter can interfere with normal typing.
    An existing profile keeps its saved shortcut if Windows accepts it.
    Shortcuts need a final key such as Q, Space or F8. Modifier-only
    combinations and invalid key codes are rejected before registration.
-5. Look for the Kiki cloud in the notification area, including hidden
+5. Look for the Orpuff cloud in the notification area, including hidden
    icons. Start with Windows is optional. It is separate from automatic
    discovery and needs a stable path to the executable.
 
@@ -82,7 +90,7 @@ about five seconds after Start Menu activity settles and every ten minutes
 while running. Scans may be deferred while Settings is open. Close Settings
 and choose Rescan for new apps in the tray for a manual check. To disable
 background scans, clear Automatically add newly installed apps and save.
-That setting does not download or update Kiki.
+That setting does not download or update Orpuff.
 
 Local classification uses exact catalog names, shortcuts, installation
 directories, Windows version information, package identifiers and available
@@ -166,6 +174,6 @@ For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
 Contact the person who provided this build through your existing channel.
-No public help desk is configured. Include version 2.0.6, Windows build,
+No public help desk is configured. Include version 2.1.1, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -36,16 +36,16 @@ sealed class LifecycleTests : Registration
     {
         string root = Directory.CreateDirectory(Path.Combine(Environment.CurrentDirectory,Guid.NewGuid().ToString())).FullName;
         string menu = Directory.CreateDirectory(Path.Combine(root,"Start Menu")).FullName;
-        string folder = Path.Combine(root,"Kiki");
-        string app = Path.Combine(folder,"Kiki.exe"), setup = Path.Combine(folder,"Setup.exe");
-        string link = Path.Combine(menu,"Kiki.lnk");
+        string folder = Path.Combine(root,"Orpuff");
+        string app = Path.Combine(folder,"Orpuff.exe"), setup = Path.Combine(folder,"Setup.exe");
+        string link = Path.Combine(menu,"Orpuff.lnk");
         string package = typeof(Installation).Assembly.Location;
         var db = new LifecycleTests();
         bool busy = true;
         var engine = new Installation(folder,menu,db,delegate { return busy; });
         Action install = delegate { engine.Apply(false,null,package); };
         Action uninstall = delegate { engine.Apply(true,null,package); };
-        Reject(install,"Exit Kiki");
+        Reject(install,"Exit Orpuff");
         busy = false;
         db.Fail = true;
         Reject(delegate { engine.Apply(false,true,package); },"Injected");
@@ -55,6 +55,22 @@ sealed class LifecycleTests : Registration
             File.ReadAllBytes(setup).SequenceEqual(File.ReadAllBytes(package)) && db.Startup == null,"exact installed payload and default startup off");
         Check((string)db.Record["DisplayVersion"] == args[1] && (string)db.Record["UninstallString"] == "\""+setup+"\" /uninstall","version and removal command");
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+        string previousApp=Path.Combine(folder,"Kiki.exe"), previousLink=Path.Combine(menu,"Kiki.lnk");
+        File.Move(app,previousApp);
+        File.Move(link,previousLink);
+        dynamic previousShortcut=shell.CreateShortcut(previousLink);
+        previousShortcut.TargetPath=previousApp;previousShortcut.Save();
+        db.Record["Kiki.exeHash"]=db.Record["Orpuff.exeHash"];
+        db.Record.Remove("Orpuff.exeHash");
+        db.Record["DisplayVersion"]="2.1.0";
+        db.Startup="\""+previousApp+"\"";
+        db.Fail=true;
+        Reject(install,"Injected");
+        Check(File.Exists(previousApp)&&File.Exists(previousLink)&&!File.Exists(app)&&!File.Exists(link),"legacy rollback");
+        install();
+        Check(!File.Exists(previousApp)&&!File.Exists(previousLink)&&File.Exists(app)&&
+            (string)db.Startup=="\""+app+"\"" && (string)db.Record["DisplayName"]=="Orpuff","legacy upgrade and sign-in retarget");
+        db.Startup=null;
         dynamic shortcut = shell.CreateShortcut(link);
         Check(shortcut.TargetPath == app && shortcut.WorkingDirectory == folder,"real shell shortcut");
         string extra = Path.Combine(folder,"config.txt");
@@ -72,7 +88,7 @@ sealed class LifecycleTests : Registration
         Reject(install,"newer");
         db.Record["DisplayVersion"] = args[1];
         busy = true;
-        Reject(uninstall,"Exit Kiki");
+        Reject(uninstall,"Exit Orpuff");
         busy = false;
         var saved = File.ReadAllBytes(app);
         File.AppendAllText(app,"modified");
@@ -111,14 +127,14 @@ sealed class LifecycleTests : Registration
                 };
                 timer.Start();
                 Check(ui.ShowDialog()==DialogResult.OK && File.Exists(app)!=remove && db.Startup==null,
-                    remove ? "Kiki wizard uninstall and Finish" : "Kiki wizard Next, Install, Finish and startup off");
+                    remove ? "Orpuff wizard uninstall and Finish" : "Orpuff wizard Next, Install, Finish and startup off");
             }
         }
         string desktop=Directory.CreateDirectory(Path.Combine(root,"Desktop")).FullName;
-        string icon=Path.Combine(desktop,"Kiki.lnk");
+        string icon=Path.Combine(desktop,"Orpuff.lnk");
         string custom=Path.Combine(root,"Custom Folder");
         foreach(var drive in DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed && d.IsReady))
-            Check(Installation.Available(Path.Combine(drive.Name,"Kiki"))>0,"free space on "+drive.Name);
+            Check(Installation.Available(Path.Combine(drive.Name,"Orpuff"))>0,"free space on "+drive.Name);
         Reject(delegate { engine.SetFolder("relative"); },"local folder");
         Reject(delegate { engine.SetFolder(Path.GetPathRoot(folder)); },"drive root");
         Directory.CreateDirectory(custom);
@@ -152,7 +168,7 @@ sealed class LifecycleTests : Registration
             };
             timer.Start();
             Check(ui.ShowDialog()==DialogResult.OK && File.Exists(icon) &&
-                (string)shell.CreateShortcut(icon).TargetPath==Path.Combine(custom,"Kiki.exe"),"custom wizard desktop shortcut target");
+                (string)shell.CreateShortcut(icon).TargetPath==Path.Combine(custom,"Orpuff.exe"),"custom wizard desktop shortcut target");
         }
         db.Record["DisplayVersion"]="1.5.0";
         var update=new Installation(folder,menu,db,()=>false,desktop);
@@ -163,11 +179,11 @@ sealed class LifecycleTests : Registration
         update.SetFolder(folder);
         db.Fail=true;
         Reject(delegate {update.Apply(false,null,package);},"Injected");
-        Check(!Directory.Exists(folder) && File.Exists(Path.Combine(custom,"Kiki.exe")) &&
-            (string)db.Record["InstallLocation"]==custom && (string)db.Startup=="\""+Path.Combine(custom,"Kiki.exe")+"\"",
+        Check(!Directory.Exists(folder) && File.Exists(Path.Combine(custom,"Orpuff.exe")) &&
+            (string)db.Record["InstallLocation"]==custom && (string)db.Startup=="\""+Path.Combine(custom,"Orpuff.exe")+"\"",
             "failed relocation restores original files, registration and startup");
         update=new Installation(folder,menu,db,()=>false,desktop);
-        string chosen=Directory.CreateDirectory(Path.Combine(root,"Moved Kiki")).FullName;
+        string chosen=Directory.CreateDirectory(Path.Combine(root,"Moved Orpuff")).FullName;
         bool picked=false;
         using(var ui=new Wizard(custom,false,true,update,delegate(bool? start){update.Apply(false,start,package);},
             delegate { picked=true; return chosen; }))
@@ -190,7 +206,7 @@ sealed class LifecycleTests : Registration
             timer.Start();
             Check(ui.ShowDialog()==DialogResult.OK && picked,"move wizard completes");
         }
-        string moved=Path.Combine(chosen,"Kiki.exe");
+        string moved=Path.Combine(chosen,"Orpuff.exe");
         Check(File.Exists(moved) && !Directory.GetFileSystemEntries(custom).Any() &&
             (string)shell.CreateShortcut(icon).TargetPath==moved && (string)shell.CreateShortcut(link).TargetPath==moved &&
             (string)db.Startup=="\""+moved+"\"" && (string)db.Record["InstallLocation"]==chosen,"move retargets both shortcuts and simulated startup");
@@ -207,10 +223,10 @@ sealed class LifecycleTests : Registration
         other.Apply(true,null,package);
         Check(File.ReadAllText(icon)=="personal","unrelated desktop file remains");
         if(args.Length==3) {
-            string second=Path.Combine(args[2],"Kiki");
+            string second=Path.Combine(args[2],"Orpuff");
             var external=new Installation(second,menu,db,()=>false,desktop);
             external.Apply(false,true,package);
-            Check(File.Exists(Path.Combine(second,"Kiki.exe")) && (string)db.Startup=="\""+Path.Combine(second,"Kiki.exe")+"\"","second drive payload and simulated startup");
+            Check(File.Exists(Path.Combine(second,"Orpuff.exe")) && (string)db.Startup=="\""+Path.Combine(second,"Orpuff.exe")+"\"","second drive payload and simulated startup");
             var reload=new Installation(folder,menu,db,()=>false,desktop);
             reload.Apply(false,null,package);
             reload.Apply(true,null,package);

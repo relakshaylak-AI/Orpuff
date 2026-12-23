@@ -1,4 +1,4 @@
-#if DISCOVERY_TESTS
+﻿#if DISCOVERY_TESTS
 // Copy config.txt into a local burst-fixture folder before running.
 // Compile with RadialWheel.cs /define:DISCOVERY_TESTS /main:BurstTests.
 using System;
@@ -36,6 +36,7 @@ class BurstTests : WheelForm
     void Run()
     {
         WheelConfig c = ConfigManager.Load();
+        CheckLicense();
         using(var body=RadialWheel.Appearance.Type(10))
         using(var heading=RadialWheel.Appearance.Type(15,FontStyle.Bold))
         using(var medium=RadialWheel.Appearance.Type(10,FontStyle.Bold)) {
@@ -125,6 +126,37 @@ class BurstTests : WheelForm
         Check(Sample(0,count,false).Y<Height*0.32,"normal navigation transition");
         Check(!(bool)Field("hotkeyRegistered").GetValue(this),"hotkey");
         Console.WriteLine("PASS disabled animation, navigation and no hotkey");
+    }
+    void CheckLicense()
+    {
+        Pro.Load();
+        using(var bmp=new Bitmap(180,180))
+        using(var g=Graphics.FromImage(bmp)) {
+            Field("cloudPointer").SetValue(this,new Point(177,5));
+            Call("DrawCloud",g,80f,80f,1f,255,1.0);
+            Check(!Pro.Active && (float)Field("gazeX").GetValue(this)==0 && (double)Call("Blink",0.09)==0,"free cloud stays still");
+        }
+        using(var dialog=new Upgrade())
+        using(var shot=new Bitmap(dialog.Width,dialog.Height)) {
+            dialog.Opacity=0;
+            dialog.ShowInTaskbar=false;
+            dialog.Show();
+            dialog.DrawToBitmap(shot,new Rectangle(Point.Empty,dialog.Size));
+            shot.Save("pro-screen.png",System.Drawing.Imaging.ImageFormat.Png);
+            dialog.Close();
+        }
+        string[] fixture=System.IO.File.ReadAllLines("fixture.txt");
+        Pro.Fixture(fixture[0]);
+        string ticket=fixture[1];
+        Check(!Pro.Valid(ticket.Replace("4500","0000")) && !Pro.Valid(ticket+"z") && !Pro.Valid("invalid"),"bad licenses");
+        System.IO.File.WriteAllText("activation.orpuff",ticket);
+        Check(Pro.Import("activation.orpuff") && Pro.Active,"activation");
+        Pro.Fixture(fixture[0]);
+        Pro.Load();
+        Check(Pro.Active,"offline reload");
+        System.IO.File.WriteAllText("activation.orpuff","bad");
+        Check(!Pro.Import("activation.orpuff") && Pro.Active,"invalid replacement");
+        Console.WriteLine("PASS Free cloud, activation from signed file, offline reload and invalid license protection");
     }
     static bool HasDust(Bitmap sky)
     {

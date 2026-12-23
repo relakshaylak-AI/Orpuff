@@ -1,4 +1,4 @@
-#if DISCOVERY_TESTS
+﻿#if DISCOVERY_TESTS
 using System;
 using System.IO;
 using RadialWheel;

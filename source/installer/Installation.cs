@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -31,7 +31,11 @@ namespace RadialWheel
         {
             if (values == null) { Registry.CurrentUser.DeleteSubKey(Path,false); return; }
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(Path))
+            {
+                foreach(string name in new[]{"Orpuff.exeHash","Kiki.exeHash"})
+                    if(!values.ContainsKey(name)) key.DeleteValue(name,false);
                 foreach (var pair in values) key.SetValue(pair.Key,pair.Value);
+            }
         }
         public object Startup
         {
@@ -54,14 +58,19 @@ namespace RadialWheel
     {
         string folder, app, setup;
         readonly string link, desktop;
+        readonly string legacyLink,legacyDesktop;
+        static bool Legacy(Dictionary<string,object> prior) {
+            return prior!=null && prior.ContainsKey("Kiki.exeHash") && !prior.ContainsKey("Orpuff.exeHash");
+        }
         string registered;
         public string Folder { get { return folder; } }
         public bool DesktopSelected { get; set; }
         public bool DesktopAvailable { get { return desktop!=null && (DesktopOwned(reg.Read()) || !File.Exists(desktop)); } }
         bool DesktopOwned(Dictionary<string,object> record)
         {
-            return desktop!=null && record!=null && record.ContainsKey("DesktopHash") &&
-                File.Exists(desktop) && Hash(File.ReadAllBytes(desktop)).Equals(record["DesktopHash"]);
+            string path=Legacy(record)?legacyDesktop:desktop;
+            return path!=null && record!=null && record.ContainsKey("DesktopHash") &&
+                File.Exists(path) && Hash(File.ReadAllBytes(path)).Equals(record["DesktopHash"]);
         }
         readonly Registration reg;
         readonly Func<bool> busy;
@@ -70,12 +79,14 @@ namespace RadialWheel
         {
             reg=registration;
             busy=running;
-            link=Path.Combine(programs,"Kiki.lnk");
-            if (Directory.Exists(desktopDirectory)) desktop=Path.Combine(desktopDirectory,"Kiki.lnk");
+            link=Path.Combine(programs,"Orpuff.lnk");
+            legacyLink=Path.Combine(programs,"Kiki.lnk");
+            if (Directory.Exists(desktopDirectory)) legacyDesktop=Path.Combine(desktopDirectory,"Kiki.lnk");
+            if (Directory.Exists(desktopDirectory)) desktop=Path.Combine(desktopDirectory,"Orpuff.lnk");
             var prior=reg.Read();
             if (prior!=null) {
                 if (!prior.ContainsKey("Owner") || !Owner.Equals(prior["Owner"]) ||
-                    !prior.ContainsKey("InstallLocation")) throw new IOException("Unknown Kiki installation record.");
+                    !prior.ContainsKey("InstallLocation")) throw new IOException("Unknown Orpuff installation record.");
                 directory=(string)prior["InstallLocation"];
             }
             SetFolder(directory);
@@ -86,7 +97,7 @@ namespace RadialWheel
         public static long Required {
             get {
                 var assembly=typeof(Installation).Assembly;
-                using(var resource=assembly.GetManifestResourceStream("Kiki.exe"))
+                using(var resource=assembly.GetManifestResourceStream("Orpuff.exe"))
                     return new FileInfo(assembly.Location).Length+resource.Length+1024*1024;
             }
         }
@@ -96,7 +107,7 @@ namespace RadialWheel
             if (String.IsNullOrWhiteSpace(path) || path.Length>205 ||
                 !System.Text.RegularExpressions.Regex.IsMatch(path,@"^[a-zA-Z]:\\") ||
                 path.IndexOf(':',2)>=0 || path.IndexOfAny(new[]{'*','?','/'})>=0)
-                throw new IOException(@"Enter a local folder such as D:\Kiki (up to 205 characters).");
+                throw new IOException(@"Enter a local folder such as D:\Orpuff (up to 205 characters).");
             string full=Path.GetFullPath(path).TrimEnd('\\');
             if(full.Length<=3 || !full.Equals(path.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Choose a dedicated folder, not the drive root.");
@@ -112,11 +123,11 @@ namespace RadialWheel
             string full=Path.GetFullPath(path).TrimEnd('\\');
             if(String.Equals(full,registered,StringComparison.OrdinalIgnoreCase)) full=registered;
             folder=full;
-            app=Path.Combine(folder,"Kiki.exe");
+            app=Path.Combine(folder,"Orpuff.exe");
             setup=Path.Combine(folder,"Setup.exe");
         }
 
-        public bool Enabled { get { return StartupLink.IsOurs(reg.Startup,app); } }
+        public bool Enabled { get { return StartupLink.IsOurs(reg.Startup,Legacy(reg.Read())?Path.Combine(registered,"Kiki.exe"):app); } }
         public bool Foreign { get { return reg.Startup != null && !Enabled; } }
 
         static string Hash(byte[] bytes)
@@ -142,7 +153,7 @@ namespace RadialWheel
                         item.TargetPath = app;
                         item.WorkingDirectory = folder;
                         item.IconLocation = app + ",0";
-                        item.Description = "Kiki";
+                        item.Description = "Orpuff";
                         item.Save();
                     }
                     if (!String.IsNullOrEmpty((string)item.Arguments)) return "";
@@ -164,14 +175,22 @@ namespace RadialWheel
 
         public void Apply(bool remove, bool? startup, string source)
         {
-            if (busy()) throw new IOException("Exit Kiki from the tray before continuing.");
+            if (busy()) throw new IOException("Exit Orpuff from the tray before continuing.");
             var prior = reg.Read();
             object previous = reg.Startup;
             string oldFolder=prior==null ? null : (string)prior["InstallLocation"];
             if(!String.Equals(registered,oldFolder,StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Installation changed. Reopen setup.");
             bool moving=oldFolder!=null && oldFolder!=folder;
-            string oldApp=Path.Combine(oldFolder ?? folder,"Kiki.exe");
+            bool legacy=Legacy(prior);
+            string oldApp=Path.Combine(oldFolder ?? folder,legacy?"Kiki.exe":"Orpuff.exe");
+            string oldLink=legacy?legacyLink:link;
+            if(legacy) {
+                CheckPath(oldApp);
+                CheckPath(oldLink);
+                if(remove || File.Exists(app) || File.Exists(link))
+                    throw new IOException("Conflicting Orpuff installation. No files changed.");
+            }
             string oldSetup=Path.Combine(oldFolder ?? folder,"Setup.exe");
             if(moving) {
                 if(remove) throw new IOException("Uninstall must use the registered location.");
@@ -180,7 +199,7 @@ namespace RadialWheel
                 CheckPath(oldApp);
                 CheckPath(oldSetup);
                 if(Directory.Exists(folder) && Directory.GetFileSystemEntries(folder).Length!=0)
-                    throw new IOException("Choose a new or empty folder to move Kiki.");
+                    throw new IOException("Choose a new or empty folder to move Orpuff.");
             }
             bool ours = StartupLink.IsOurs(previous,oldApp);
             if (!remove && startup == true && previous != null && !ours)
@@ -190,7 +209,8 @@ namespace RadialWheel
             if(!remove && Available(folder)<Required) throw new IOException("Insufficient free disk space.");
             bool ownedDesktop=DesktopOwned(prior);
             bool addDesktop=!remove && DesktopSelected;
-            if(addDesktop && (desktop==null || (!ownedDesktop && File.Exists(desktop))))
+            if(legacy && ownedDesktop) CheckPath(legacyDesktop);
+            if(addDesktop && (desktop==null || ((legacy || !ownedDesktop) && File.Exists(desktop))))
                 throw new IOException("Desktop shortcut unavailable or already in use.");
             if(addDesktop || ownedDesktop) CheckPath(desktop);
             if(File.Exists(folder)) throw new IOException("Choose a folder, not a file.");
@@ -205,7 +225,7 @@ namespace RadialWheel
                     !oldFolder.Equals(prior["InstallLocation"]) ||
                     new Version((string)prior["DisplayVersion"]) > new Version(version))
                     throw new IOException("Different or newer installation detected.");
-                if (File.Exists(link) && !oldApp.Equals(Shortcut(link,false),StringComparison.OrdinalIgnoreCase))
+                if (File.Exists(oldLink) && !oldApp.Equals(Shortcut(oldLink,false),StringComparison.OrdinalIgnoreCase))
                     throw new IOException("The Start Menu shortcut belongs to another app.");
                 foreach (string path in new[]{oldApp,oldSetup})
                     if (File.Exists(path) && !Hash(File.ReadAllBytes(path)).Equals(prior[Path.GetFileName(path)+"Hash"]))
@@ -219,7 +239,7 @@ namespace RadialWheel
                 }
                 byte[] binary = null, installer = null;
                 if (!remove) {
-                    using (var input = typeof(Installation).Assembly.GetManifestResourceStream("Kiki.exe"))
+                    using (var input = typeof(Installation).Assembly.GetManifestResourceStream("Orpuff.exe"))
                     using (var output = new MemoryStream()) {
                         input.CopyTo(output);
                         binary = output.ToArray();
@@ -239,8 +259,13 @@ namespace RadialWheel
                     } finally { File.Delete(temp); }
                 }
                 Replace(link,shortcut,undo);
-                if(addDesktop || ownedDesktop) Replace(desktop,addDesktop ? shortcut : null,undo);
-                if (moving && ours || ours && (remove || startup == false) || !remove && startup == true && !ours) {
+                if(addDesktop || ownedDesktop && !legacy) Replace(desktop,addDesktop ? shortcut : null,undo);
+                if(legacy) {
+                    if(File.Exists(oldLink)) Replace(oldLink,null,undo);
+                    if(ownedDesktop) Replace(legacyDesktop,null,undo);
+                    if(!moving && File.Exists(oldApp)) Replace(oldApp,null,undo);
+                }
+                if ((moving || legacy) && ours || ours && (remove || startup == false) || !remove && startup == true && !ours) {
                     if (!Object.Equals(previous,reg.Startup)) throw new IOException("Startup setting changed. Retry.");
                     reg.Startup = remove || startup == false ? null : StartupLink.Command(app);
                     undo.Push(delegate { reg.Startup = previous; });
@@ -249,10 +274,10 @@ namespace RadialWheel
                 reg.Write(remove ? null : new Dictionary<string,object> {
                     {"DesktopHash",addDesktop ? Hash(shortcut) : ""},
                     {"KeepFolder",prior==null || moving ? (existed ? 1 : 0) : (prior.ContainsKey("KeepFolder") ? prior["KeepFolder"] : 0)},
-                    {"Owner",Owner},{"DisplayName","Kiki"},{"Publisher","Kiki"},
+                    {"Owner",Owner},{"DisplayName","Orpuff"},{"Publisher","Orpuff"},
                     {"DisplayVersion",version},{"DisplayIcon",StartupLink.Command(app)+",0"},
                     {"InstallLocation",folder},{"UninstallString",StartupLink.Command(setup)+" /uninstall"},
-                    {"NoModify",1},{"NoRepair",1},{"Kiki.exeHash",Hash(binary)},{"Setup.exeHash",Hash(installer)}
+                    {"NoModify",1},{"NoRepair",1},{"Orpuff.exeHash",Hash(binary)},{"Setup.exeHash",Hash(installer)}
                 });
                 if(moving) {
                     if(File.Exists(oldApp)) Replace(oldApp,null,undo);

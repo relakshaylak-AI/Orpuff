@@ -1,4 +1,4 @@
-#if DISCOVERY_TESTS
+﻿#if DISCOVERY_TESTS
 // Compile with RadialWheel.cs /define:DISCOVERY_TESTS /main:IconTests.
 // Uses a copy of config.txt in burst-fixture. No hotkey registration.
 // Explicit launch switches are limited to local Calculator and Character Map.
@@ -52,7 +52,7 @@ class IconTests : WheelForm
         Console.WriteLine("PASS distinct Tools icons: "+images.Count);
         SetAnimations(false);
         Call("SelectSegment",c.Groups.IndexOf(group));
-        foreach (string layout in new[]{"Galaxy Burst","Kiki"})
+        foreach (string layout in new[]{"Galaxy Burst","Orpuff"})
         {
             SetLayout(layout);
             Size = layout=="Galaxy Burst" ? new Size(1280,720) : new Size(520,520);
