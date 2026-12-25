@@ -1,6 +1,8 @@
-# Orpuff Pro merchant setup
+﻿# Orpuff Pro merchant setup
 
-The default Setup.exe is a Free preview. Both payment and import buttons
+The packaged candidate uses -LicenseOnly with a public merchant file.
+It can import production licenses offline and cannot open checkout.
+The default Setup.exe without build arguments is a Free preview. Both payment and import buttons
 are disabled until the app is built with a merchant URL and public key.
 Pro adds the cloud's gaze, blink and group colors. Existing unsigned
 2.0.6 installs already include the interactive cloud. Updating to Free

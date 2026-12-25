@@ -12,10 +12,20 @@ namespace RadialWheel {
         internal static bool Active {get; private set;}
         internal static string Checkout {get; private set;}
         static string modulus;
+        internal static bool CanImport {get{return modulus!=null;}}
         static string FileName {get{return Path.Combine(ConfigManager.ConfigDirectory,"OrpuffPro.orpuff");}}
         internal static void Load() {
             Active=false;
             try {
+                Checkout=null;
+                using(var offline=typeof(Pro).Assembly.GetManifestResourceStream("Orpuff.LicensePublic"))
+                if(offline!=null) {
+                    using(var reader=new StreamReader(offline)){
+                        var key=reader.ReadToEnd().Trim();
+                        if(Convert.FromBase64String(key).Length<256)return;
+                        modulus=key;
+                    }
+                } else
                 using(var stream=typeof(Pro).Assembly.GetManifestResourceStream("Orpuff.Merchant"))
                 if(stream!=null) using(var reader=new StreamReader(stream)) {
                     string url=reader.ReadLine();
@@ -88,19 +98,20 @@ namespace RadialWheel {
             MaximizeBox=MinimizeBox=false;BackColor=Color.FromArgb(22,20,39);
             AutoScaleMode=AutoScaleMode.Dpi;
             Line("Orpuff Pro",146,48,24,Color.White,true);
-            Line(Pro.Active?"Activated  ·  Lifetime access":"₹45  ·  One-time purchase",195,32,14,gold,true);
+            Line(Pro.Active?"Activated  ·  Lifetime access":Pro.Checkout==null?"Purchases are paused":"₹45  ·  One-time purchase",195,32,14,gold,true);
             Line("Your cloud follows your cursor, blinks and\\nchanges color as you explore each group.".Replace("\\n","\n"),238,64,11,muted);
             Line("Works offline after activation. No subscription.",302,32,10,Color.White);
-            var buy=ActionButton(Pro.Active?"Done":"Pay ₹45 with Razorpay",354,true);
+            var buy=ActionButton(Pro.Active?"Done":Pro.Checkout==null?"Purchases unavailable":"Pay ₹45 with Razorpay",354,true);
             buy.Enabled=Pro.Active || Pro.Checkout!=null;
             buy.Click+=delegate {
                 if(Pro.Active){Close();return;}
+                if(Pro.Checkout==null)return;
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Pro.Checkout){UseShellExecute=true}); }
                 catch(Exception){note.Text="Could not open your default browser.";}
             };
             var restore=ActionButton("Activate with a license file",407,false);
             restore.Visible=!Pro.Active;
-            restore.Enabled=Pro.Checkout!=null;
+            restore.Enabled=Pro.CanImport;
             restore.Click+=delegate {
                 using(var picker=new OpenFileDialog {Filter="Orpuff Pro license|*.orpuff;*.kiki",CheckFileExists=true}) {
                     if(picker.ShowDialog(this)!=DialogResult.OK) return;
@@ -112,7 +123,7 @@ namespace RadialWheel {
                 }
             };
             note=Line(Pro.Active?"Keep your license file private for future reinstalls.":
-                Pro.Checkout==null?"Preview build · Purchases are unavailable.":"After payment, download your .orpuff file in the browser, then activate it here.",456,54,10,muted);
+                Pro.Checkout==null?(Pro.CanImport?"Already have a Pro license? Activate it offline above.":"Purchases are unavailable in this build."):"After payment, download your .orpuff file in the browser, then activate it here.",456,54,10,muted);
             var cancel=ActionButton("Continue with Free",505,false);
             cancel.Height=32;cancel.DialogResult=DialogResult.Cancel;cancel.Visible=!Pro.Active;
             CancelButton=cancel;

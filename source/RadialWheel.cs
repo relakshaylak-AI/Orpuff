@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Orpuff")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
 [assembly: System.Reflection.AssemblyCompany("Orpuff")]
-[assembly: System.Reflection.AssemblyVersion("2.1.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.1")]
+[assembly: System.Reflection.AssemblyVersion("2.1.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.1.2.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.2")]
 
 namespace RadialWheel
 {

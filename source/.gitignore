@@ -35,3 +35,8 @@
 !/payments/test.mjs
 !/payments/README.md
 !/Orpuff.ico
+
+!/Test-Candidate.ps1
+!/Test-Offline.ps1
+!/Test-Isolation.ps1
+!/tools/OfflineCheck.cs

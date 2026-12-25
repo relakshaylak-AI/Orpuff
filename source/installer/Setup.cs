@@ -10,14 +10,14 @@ using System.Windows.Forms;
 [assembly:AssemblyTitle("Orpuff Setup")]
 [assembly:AssemblyProduct("Orpuff Setup")]
 [assembly:AssemblyCompany("Orpuff")]
-[assembly:AssemblyVersion("2.1.1.0")]
-[assembly:AssemblyInformationalVersion("2.1.1")]
+[assembly:AssemblyVersion("2.1.2.0")]
+[assembly:AssemblyInformationalVersion("2.1.2")]
 
 namespace RadialWheel
 {
     internal static class Setup
     {
-        const string Caption = "Orpuff Setup 2.1.1";
+        const string Caption = "Orpuff Setup 2.1.2";
         static bool Running()
         {
             foreach (string name in new[]{"Orpuff","Kiki","RadialWheel"}) {
@@ -113,7 +113,7 @@ namespace RadialWheel
                 logo.Disposed+=delegate { logo.Image.Dispose(); };
                 banner.Controls.Add(logo);
             }
-            banner.Controls.Add(new Label {Text="WINDOWS    /    2.1.1",ForeColor=Color.FromArgb(40,30,100),
+            banner.Controls.Add(new Label {Text="WINDOWS    /    2.1.2",ForeColor=Color.FromArgb(40,30,100),
                 TextAlign=ContentAlignment.MiddleRight,Bounds=new Rectangle(224,21,224,44)});
             Controls.Add(banner);
             title.Font=Appearance.Type(17,FontStyle.Bold);

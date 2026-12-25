@@ -1,6 +1,6 @@
-# Run from the project root with PowerShell on x64 Windows. Never touches the live EXE.
+﻿# Run from the project root with PowerShell on x64 Windows. Never touches the live EXE.
 [CmdletBinding()]
-param([string]$MerchantFile)
+param([string]$MerchantFile,[switch]$LicenseOnly)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -18,12 +18,19 @@ $exe = Join-Path $work 'Orpuff.exe'
 $icon = Join-Path $work 'RadialWheel.ico'
 $tool = Join-Path $work 'ExportIcon.exe'
 $flags = @('/nologo','/platform:x64','/optimize+','/debug-','/warnaserror+')
+if($LicenseOnly -and !$MerchantFile){throw "License verification requires a public key file"}
 if($MerchantFile) {
     $merchantPath=(Resolve-Path -LiteralPath $MerchantFile).Path
     $lines=[IO.File]::ReadAllLines($merchantPath)
     if($lines.Length -ne 2 -or $lines[0] -cnotmatch '^https://[a-zA-Z0-9.-]+(:[0-9]+)?/$' -or
         [Convert]::FromBase64String($lines[1]).Length -lt 256){throw 'Expected HTTPS origin with trailing slash and public RSA modulus only'}
-    $flags += "/resource:$merchantPath,Orpuff.Merchant"
+    if($LicenseOnly) {
+        $keyFile=Join-Path $work "license-public.txt"
+        [IO.File]::WriteAllText($keyFile,$lines[1],[Text.Encoding]::ASCII)
+        $flags += "/resource:$keyFile,Orpuff.LicensePublic"
+    } else {
+        $flags += "/resource:$merchantPath,Orpuff.Merchant"
+    }
 }
 & $compiler @flags /target:exe "/out:$tool" (Join-Path $PSScriptRoot 'tools\ExportIcon.cs')
 if ($LASTEXITCODE) { throw 'Icon exporter compilation failed' }

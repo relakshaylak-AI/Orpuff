@@ -1,13 +1,12 @@
-ORPUFF 2.1.1
+﻿ORPUFF 2.1.2
 Portable edition for Windows x64  |  Unsigned release candidate
 
 Orpuff Free includes discovery, groups, shortcuts, themes and floating icons.
 Orpuff Pro adds the interactive cloud for a single INR 45 payment.
-In merchant-enabled builds, open Orpuff Pro in the tray menu to pay through
-Razorpay in your browser. Download OrpuffPro.orpuff and import it in that window.
+Purchases are disabled in this candidate. To restore an existing production
+license, open Orpuff Pro in the tray menu and select Activate with a license file.
 Keep a private backup. A valid license works offline without a subscription.
-If charged without a download, use Retrieve license in the same browser
-within 24 hours. Avoid paying twice. The unconfigured preview cannot charge you.
+Test licenses are incompatible. A future update is required for checkout.
 
 This is a local evaluation build. Independent clean-PC validation is pending.
 No installer, administrator setup, compiler or Python is required to run it.
@@ -173,7 +172,6 @@ SUPPORT
 For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
-Contact the person who provided this build through your existing channel.
-No public help desk is configured. Include version 2.1.1, Windows build,
+Email orpuff.support@gmail.com for help. Include version 2.1.2, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.

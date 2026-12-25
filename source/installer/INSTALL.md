@@ -1,4 +1,4 @@
-# Orpuff 2.1.1 for Windows
+﻿# Orpuff 2.1.2 for Windows
 
 This is an unsigned, per-user installer candidate. Target Windows 11 x64
 with .NET Framework 4.8.1, an interactive desktop, Windows Script Host
@@ -86,9 +86,8 @@ verify no portable copy needs it and back it up privately.
 The setup code performs local operations only. The profile can reveal app
 names, shortcuts, paths and arguments. See ../README.txt for controls,
 app discovery limits, privacy and troubleshooting. Use the steps above
-for installed copies. Report problems privately to the build provider
-with the version, Windows build, failed step and redacted error. No public
-support endpoint is configured.
+for installed copies. Purchases are disabled in this candidate. Report problems
+to orpuff.support@gmail.com with version, Windows build, failed step and redacted error.
 
 ## Build and verification
 
