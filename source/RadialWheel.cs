@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Orpuff")]
 [assembly: System.Reflection.AssemblyDescription("Radial app launcher for Windows")]
 [assembly: System.Reflection.AssemblyCompany("Orpuff")]
-[assembly: System.Reflection.AssemblyVersion("2.1.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.3.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.3")]
+[assembly: System.Reflection.AssemblyVersion("2.1.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.1.4.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.4")]
 
 namespace RadialWheel
 {
@@ -1650,7 +1650,13 @@ namespace RadialWheel
 
         public void SetTheme(string newTheme)
         {
-            theme = string.IsNullOrEmpty(newTheme) ? "Orbital Glass" : newTheme;
+            string next = string.IsNullOrEmpty(newTheme) ? "Orbital Glass" : newTheme;
+            if (theme != next && galaxyBackground != null)
+            {
+                galaxyBackground.Dispose();
+                galaxyBackground = null;
+            }
+            theme = next;
             if (IsLightTheme)
             {
                 labelColor = Color.FromArgb(55, 65, 81);
@@ -1894,7 +1900,7 @@ namespace RadialWheel
             using(var track=RoundedRect(new RectangleF(x,r.Y,w,r.Height),w/2))
             using(var thumb=RoundedRect(new RectangleF(x,y+2,w,h-4),w/2))
             using(var shade=new SolidBrush(Color.FromArgb(overRail?72:26,150,145,185)))
-            using(var accent=new SolidBrush(Color.FromArgb(overRail?210:100,184,173,240))) {
+            using(var accent=new SolidBrush(IsLightTheme ? Color.FromArgb(overRail?210:125,83,64,163) : Color.FromArgb(overRail?210:100,184,173,240))) {
                 g.FillPath(shade,track);
                 g.FillPath(accent,thumb);
             }
@@ -2621,8 +2627,12 @@ namespace RadialWheel
 
                 using (LinearGradientBrush bg = new LinearGradientBrush(
                     new Rectangle(0, 0, Width, Height),
-                    Color.FromArgb(216, 12, 18, 32),
-                    Color.FromArgb(224, 23, 22, 38),
+                    IsLightTheme ? Color.FromArgb(249,245,248,255) :
+                    IsNeonTheme ? Color.FromArgb(244,6,4,23) :
+                    IsOrbitalTheme ? Color.FromArgb(216,12,18,32) : Color.FromArgb(240,22,26,33),
+                    IsLightTheme ? Color.FromArgb(248,224,232,251) :
+                    IsNeonTheme ? Color.FromArgb(244,37,6,61) :
+                    IsOrbitalTheme ? Color.FromArgb(224,23,22,38) : Color.FromArgb(242,31,37,46),
                     LinearGradientMode.ForwardDiagonal))
                     g.FillRectangle(bg, 0, 0, Width, Height);
 
@@ -2634,12 +2644,14 @@ namespace RadialWheel
                     Color.FromArgb(40, 200, 220),
                     Color.FromArgb(90, 60, 255)
                 };
+                if (IsNeonTheme) nebulaColors = new[] { Color.Cyan, Color.Magenta, Color.DeepPink, Color.BlueViolet, Color.DeepSkyBlue };
+                int strength = IsNeonTheme ? 90 : IsLightTheme ? 22 : IsOrbitalTheme ? 46 : 0;
                 float[,] nebulaSpots = new float[,]
                 {
                     { 0.22f, 0.28f }, { 0.80f, 0.22f }, { 0.72f, 0.78f },
                     { 0.18f, 0.80f }, { 0.52f, 0.46f }
                 };
-                for (int n = 0; n < nebulaColors.Length; n++)
+                for (int n = 0; strength > 0 && n < nebulaColors.Length; n++)
                 {
                     float nx = Width * nebulaSpots[n, 0];
                     float ny = Height * nebulaSpots[n, 1];
@@ -2650,7 +2662,7 @@ namespace RadialWheel
                             baseRadius * 2, baseRadius * 1.44f);
                         using (PathGradientBrush haze = new PathGradientBrush(cloud))
                         {
-                            haze.CenterColor = Color.FromArgb(46, nebulaColors[n]);
+                            haze.CenterColor = Color.FromArgb(strength, nebulaColors[n]);
                             haze.SurroundColors = new Color[] { Color.FromArgb(0, nebulaColors[n]) };
                             g.FillPath(haze, cloud);
                         }
@@ -2665,7 +2677,7 @@ namespace RadialWheel
                     float size = 1f + (float)starRandom.NextDouble() * 2.2f;
                     int alpha = 25 + starRandom.Next(65);
                     using (SolidBrush brush = new SolidBrush(
-                        Color.FromArgb(alpha, 220, 230, 255)))
+                        IsLightTheme ? Color.FromArgb(alpha,87,91,174) : Color.FromArgb(strength==0 ? alpha/3 : alpha,220,230,255)))
                         g.FillEllipse(brush, sx, sy, size, size);
                 }
             }
@@ -2748,7 +2760,7 @@ namespace RadialWheel
                     float y=cy+(float)(Height*orbit*Math.Sin(angle))-depth*skyY;
                     float pulse=(float)(0.5+0.5*Math.Sin(phase+time*(0.65+depth)));
                     float size=1+depth*1.8f;
-                    Color tint=i%3==0 ? Color.FromArgb(147,222,255) : Color.FromArgb(209,187,255);
+                    Color tint=IsLightTheme ? Color.FromArgb(100,83,199) : i%3==0 ? Color.FromArgb(147,222,255) : Color.FromArgb(209,187,255);
                     if(depth>0.7f) {
                         dust.Color=Color.FromArgb((int)(fade*(9+13*pulse)),tint);
                         g.FillEllipse(dust,x-size*2,y-size*2,size*4,size*4);
@@ -2828,10 +2840,15 @@ namespace RadialWheel
                     g.FillPath(shade, under);
                 using (GraphicsPath shape = RoundedRect(tile, radius * 0.52f))
                 using (LinearGradientBrush glass = new LinearGradientBrush(tile,
-                    Color.FromArgb(232, 67, 76, 100), Color.FromArgb(235, 35, 40, 59),
+                    IsLightTheme ? Color.White : IsNeonTheme ? Color.FromArgb(40,23,74) :
+                        IsOrbitalTheme ? Color.FromArgb(232,67,76,100) : Color.FromArgb(55,62,74),
+                        IsLightTheme ? Color.FromArgb(238,242,255) : IsNeonTheme ? Color.FromArgb(13,10,36) :
+                        IsOrbitalTheme ? Color.FromArgb(235,35,40,59) : Color.FromArgb(39,44,54),
                     LinearGradientMode.Vertical))
                 using (SolidBrush tint = new SolidBrush(Color.FromArgb((int)(100 * amount), accent)))
-                using (Pen edge = new Pen(Color.FromArgb(56 + (int)(180 * amount), 224, 235, 255), 1 + amount))
+                using (Pen edge = new Pen(IsNeonTheme ? Color.FromArgb(195+(int)(60*amount),accent) :
+                        IsLightTheme ? Color.FromArgb(62+(int)(155*amount),73,59,159) :
+                        Color.FromArgb(56+(int)(180*amount),224,235,255),1+amount))
                 {
                     g.FillPath(glass, shape);
                     g.FillPath(tint, shape);
@@ -2892,7 +2909,7 @@ namespace RadialWheel
             using(var pool=new GraphicsPath()) {
                 pool.AddEllipse(centerX-168,centerY-83,336,166);
                 using(var haze=new PathGradientBrush(pool)) {
-                    haze.CenterColor=Color.FromArgb(opacity*145/255,13,16,34);
+                    haze.CenterColor=IsLightTheme ? Color.FromArgb(opacity*190/255,255,255,255) : Color.FromArgb(opacity*145/255,13,16,34);
                     haze.SurroundColors=new[]{Color.FromArgb(0,13,16,34)};
                     g.FillPath(haze,pool);
                 }
@@ -2908,7 +2925,7 @@ namespace RadialWheel
             float cloudScale=Math.Min(1.65f,Math.Max(0.78f,(Height-360)/300f));
             DrawCloud(g,centerX,centerY-10-18*cloudScale,cloudScale,opacity,skyClock.Elapsed.TotalSeconds);
             using (Font titleFont = Appearance.Type(15f, FontStyle.Bold))
-            using (SolidBrush brush = new SolidBrush(Color.FromArgb(opacity, Color.White)))
+            using (SolidBrush brush = new SolidBrush(Color.FromArgb(opacity, labelHoverColor)))
             using (StringFormat format = new StringFormat())
             {
                 format.Alignment = StringAlignment.Center;
@@ -2919,7 +2936,7 @@ namespace RadialWheel
             }
             using (Font subtitleFont = Appearance.Type( 9f))
             using (SolidBrush brush = new SolidBrush(
-                Color.FromArgb(opacity, 192, 201, 226)))
+                IsLightTheme ? Color.FromArgb(opacity,55,62,89) : Color.FromArgb(opacity,192,201,226)))
             using (StringFormat format = new StringFormat())
             {
                 format.Alignment = StringAlignment.Center;
@@ -3216,7 +3233,7 @@ namespace RadialWheel
                 bold ? FontStyle.Bold : FontStyle.Regular))
             using (SolidBrush brush = new SolidBrush(
                 IsGalaxyLayout
-                    ? Color.FromArgb((int)(255 * CaptionOpacity), bold ? Color.White : Color.FromArgb(220, 226, 238))
+                    ? Color.FromArgb((int)(255 * CaptionOpacity), bold ? labelHoverColor : IsLightTheme ? labelColor : Color.FromArgb(220,226,238))
                     : (bold ? labelHoverColor : labelColor)))
             using (StringFormat format = new StringFormat())
             {
@@ -3385,6 +3402,7 @@ namespace RadialWheel
 
             Label themeLabel = new Label();
             themeLabel.Text = "Theme:";
+            themeLabel.AccessibleDescription = "Launcher theme for both layouts. Click Save to apply.";
             themeLabel.SetBounds(430, 489, 55, 24);
             Controls.Add(themeLabel);
 
@@ -3397,6 +3415,7 @@ namespace RadialWheel
             themeCombo.SetBounds(488, 486, 232, 28);
             int themeIndex = themeCombo.Items.IndexOf(config.Theme);
             themeCombo.SelectedIndex = themeIndex >= 0 ? themeIndex : 0;
+            themeCombo.AccessibleName = "Launcher theme";
             Controls.Add(themeCombo);
 
             Label layoutLabel = new Label();
@@ -3422,6 +3441,7 @@ namespace RadialWheel
             statusLabel.ForeColor = Color.FromArgb(80, 80, 80);
             statusLabel.SetBounds(20, 562, 500, 34);
             Controls.Add(statusLabel);
+            themeCombo.SelectedIndexChanged += delegate { statusLabel.Text = "Click Save to apply the theme to your launcher."; };
 
             Button save = MakeButton("Save", 560, 552, 80, delegate { Save(); });
             save.Font = Appearance.Type( 10f, FontStyle.Bold);

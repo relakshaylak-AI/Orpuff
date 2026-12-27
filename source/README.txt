@@ -1,4 +1,4 @@
-﻿ORPUFF 2.1.3
+﻿ORPUFF 2.1.4
 Portable edition for Windows x64  |  Unsigned release candidate
 
 Orpuff Free includes discovery, groups, shortcuts, themes and floating icons.
@@ -172,6 +172,6 @@ SUPPORT
 For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
-Email orpuff.support@gmail.com for help. Include version 2.1.3, Windows build,
+Email orpuff.support@gmail.com for help. Include version 2.1.4, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.

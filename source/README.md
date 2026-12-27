@@ -5,13 +5,13 @@ app groups, then select an app with the mouse or keyboard. Choose the
 full-screen Galaxy Burst layout or a compact radial menu. Animations are
 optional.
 
-**2.1.3 is an unsigned release candidate.** The local test suite uses
+**2.1.4 is an unsigned release candidate.** The local test suite uses
 simulated profiles. Independent clean-PC testing is still pending.
 See [installation and removal](installer/INSTALL.md) for the per-user setup EXE.
 
 ## Build
 
-The 2.1.3 candidate uses -MerchantFile for the checkout URL and public verification key.
+The 2.1.4 candidate uses -MerchantFile for the checkout URL and public verification key.
 The default build has payments disabled. See [merchant setup](payments/README.md)
 for the optional ₹45 browser checkout. Node.js 24 is needed to run the payment
 tests and the separate checkout service. End users only need Windows.
@@ -26,7 +26,7 @@ to run reviewed local scripts.
 
 ```powershell
 .\Build-Release.ps1
-.\Test-Release.ps1 -Version 2.1.3
+.\Test-Release.ps1 -Version 2.1.4
 ```
 
 The first command embeds Orpuff.ico and generates the window header from it,

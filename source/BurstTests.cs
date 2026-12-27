@@ -60,6 +60,38 @@ class BurstTests : WheelForm
         ConfigManager.Save(c);
         Console.WriteLine("PASS settings colors, persistence and unchanged launcher theme");
         SetGroups(c.Groups);
+        SetAnimations(false);
+        Field("shownSeconds").SetValue(this,1.5);
+        Field("shownEase").SetValue(this,1.0);
+        foreach(string view in new[]{"Galaxy Burst","Radial Wheel"}) {
+            SetLayout(view);
+            bool galaxy=view=="Galaxy Burst";
+            Size=galaxy?new Size(1280,720):new Size(540,540);
+            var colors=new HashSet<int>();
+            foreach(string style in new[]{"Orbital Glass","Calm Dark","Neon","Light Clean"}) {
+                var copy=c.Clone();
+                copy.Theme=style;copy.Layout=view;
+                ConfigManager.Save(copy);
+                var restored=ConfigManager.Load();
+                Check(restored.Theme==style && restored.Layout==view,"saved theme");
+                SetTheme(restored.Theme);
+                if(galaxy)Check(Field("galaxyBackground").GetValue(this)==null,"obsolete background");
+                using(var frame=new Bitmap(Width,Height)) {
+                    using(var gfx=Graphics.FromImage(frame)) Call("DrawWheel",gfx);
+                    Color sample=frame.GetPixel(Width/2,galaxy?12:18);
+                    Check(sample.A>180 && colors.Add(sample.ToArgb()),"distinct "+view+" "+style);
+                    Check((sample.GetBrightness()>.7f)==(style=="Light Clean"),"contrast "+style);
+                    if(galaxy) {
+                        object cached=Field("galaxyBackground").GetValue(this);
+                        SetTheme(style);
+                        Check(cached!=null && cached==Field("galaxyBackground").GetValue(this),"cache reused");
+                    }
+                }
+                Console.WriteLine("PASS theme save, reload and render: "+view+" / "+style);
+            }
+        }
+        SetTheme(c.Theme);
+        ConfigManager.Save(c);
         SetLayout("Galaxy Burst");
         SetAnimations(true);
         int count = Math.Min(10,c.Groups.Count);

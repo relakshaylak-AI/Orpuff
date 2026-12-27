@@ -40,3 +40,4 @@
 !/Test-Offline.ps1
 !/Test-Isolation.ps1
 !/tools/OfflineCheck.cs
+!/tools/ThemeUI.cs
