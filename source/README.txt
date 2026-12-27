@@ -1,9 +1,9 @@
-﻿ORPUFF 2.1.2
+﻿ORPUFF 2.1.3
 Portable edition for Windows x64  |  Unsigned release candidate
 
 Orpuff Free includes discovery, groups, shortcuts, themes and floating icons.
 Orpuff Pro adds the interactive cloud for a single INR 45 payment.
-Purchases are disabled in this candidate. To restore an existing production
+Browser checkout requires the production service to be available. To restore an existing production
 license, open Orpuff Pro in the tray menu and select Activate with a license file.
 Keep a private backup. A valid license works offline without a subscription.
 Test licenses are incompatible. A future update is required for checkout.
@@ -172,6 +172,6 @@ SUPPORT
 For a key conflict, open Settings from the tray and choose another shortcut.
 For a missing app, verify its installation, rescan and try Add app. For
 startup failures, check the runtime, folder permissions and local policy.
-Email orpuff.support@gmail.com for help. Include version 2.1.2, Windows build,
+Email orpuff.support@gmail.com for help. Include version 2.1.3, Windows build,
 display scaling, steps to reproduce and redacted errors. Do not send the
 profile, private paths, unredacted screenshots or credentials.
